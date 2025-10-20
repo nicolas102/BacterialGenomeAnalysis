@@ -28,7 +28,7 @@ class Metrics:
                     "--threads", "8",
                     "--input", checkm2_input_dir,
                     "--output-directory", self.checkm2_out,
-                    "--lowmem"  # útil en entornos con poca RAM
+                    "--lowmem", "-x", "fasta"  # útil en entornos con poca RAM
                 ], check=True, stdout=log_file, stderr=log_file)
 
             # Archivo principal de salida

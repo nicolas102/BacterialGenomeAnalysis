@@ -7,22 +7,30 @@ def run_virulence(args):
     """
     Ejecuta el análisis de virulencia dependiendo del género tomado desde --species:
     - Klebsiella: Kleborate
-    - Pseudomonas / Others: BLAST contra DB local de virulencia
+    - Pseudomonas / otros: BLAST contra base de datos local
+    Si se usa el flag --klebsiella, este módulo no se ejecuta.
     """
-    virulome_dir = os.path.join(args.outdir, args.sample, "virulome")
+
+    # --- Comprobación del flag ---
+    if getattr(args, "klebsiella", False):
+        print(f"[Virulence] Flag --klebsiella activo. Este módulo no se ejecutará para {args.sample}.")
+        return None
+
+    # --- Directorios de salida ---
+    virulome_dir = os.path.join(args.outdir, "virulome")
     os.makedirs(virulome_dir, exist_ok=True)
 
+    # --- Archivo ensamblado ---
     assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
-
     if not os.path.exists(assembly_fasta):
-        raise FileNotFoundError(f"[Virulence] No se encontró el archivo ensamblado: {assembly_fasta}")
+        raise FileNotFoundError(f"[Virulence] No se encontró el ensamblado: {assembly_fasta}")
 
     log_file = os.path.join(virulome_dir, "virulome.log")
 
-    # Extraer género desde --species
+    # --- Determinar el género ---
     genus = args.species.split()[0].lower() if args.species else "unknown"
 
-    # --- Lógica condicional ---
+    # --- Ejecución condicional ---
     if genus == "klebsiella":
         print(f"[Virulence] Ejecutando Kleborate (virulencia) para {args.sample}...")
         kleborate_out = os.path.join(virulome_dir, f"{args.sample}_kleborate_virulence.txt")
@@ -44,10 +52,14 @@ def run_virulence(args):
         print(f"[Virulence] Ejecutando BLAST (DB local de virulencia) para {args.sample}...")
         blast_out = os.path.join(virulome_dir, f"{args.sample}_virulence_blast.tsv")
 
+        # Ruta absoluta al DB de virulencia (resuelve la ruta del proyecto)
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        virulence_db = os.path.join(project_root, "data", "db", "virulence_db")
+
         blast_cmd = [
             "blastn",
             "-query", assembly_fasta,
-            "-db", "data/db/virulence_db",   # Ruta a la DB local de genes de virulencia
+            "-db", virulence_db,
             "-out", blast_out,
             "-evalue", "1e-5",
             "-outfmt", "6 qseqid sseqid pident length evalue bitscore"

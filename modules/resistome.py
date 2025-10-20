@@ -5,53 +5,96 @@ import subprocess
 
 def run_resistome(args):
     """
-    Ejecuta el análisis resistoma dependiendo del género tomado desde --species:
+    Ejecuta el análisis del resistoma dependiendo del género tomado desde --species:
     - Klebsiella: Kleborate
-    - Pseudomonas / Others: AMRFinderPlus
+    - Pseudomonas: AMRFinderPlus con proteínas y opción -O Pseudomonas_aeruginosa
+    - Otros géneros (generic): AMRFinderPlus con proteínas (sin -O)
     """
-    resistome_dir = os.path.join(args.outdir, args.sample, "resistome")
+
+    # === Definir rutas ===
+    assembly_file = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
+    annotation_dir = os.path.join(args.outdir, "annotation")
+    protein_faa = os.path.join(annotation_dir, f"{args.sample}.faa")
+
+    resistome_dir = os.path.join(args.outdir, "resistome")
     os.makedirs(resistome_dir, exist_ok=True)
 
-    assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
+    log_file_path = os.path.join(resistome_dir, "resistome.log")
+    summary_file = os.path.join(resistome_dir, "resistome_summary.tsv")
 
-    if not os.path.exists(assembly_fasta):
-        raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_fasta}")
+    # === Verificar existencia del ensamblado ===
+    if not os.path.exists(assembly_file):
+        raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_file}")
 
-    log_file = os.path.join(resistome_dir, "resistome.log")
+    # === Verificar archivo .faa (necesario para AMRFinder protein mode) ===
+    if not os.path.exists(protein_faa):
+        raise FileNotFoundError(f"[Resistome] No se encontró el archivo de proteínas (.faa): {protein_faa}")
 
-    # Extraer el género del flag --species
+    # === Extraer género ===
     genus = args.species.split()[0].lower() if args.species else "generic"
 
-    # --- Lógica condicional ---
-    if genus == "klebsiella":
-        print(f"[Resistome] Ejecutando Kleborate para {args.sample}...")
-        kleborate_out = os.path.join(resistome_dir, f"{args.sample}_kleborate.txt")
+    # === Inicializar variables ===
+    tool_used = ""
+    output_file = ""
+    result_status = "Failed"
 
-        kleborate_cmd = [
-            "kleborate",
-            "-a", assembly_fasta,
-            "--output", kleborate_out
-        ]
+    # === Ejecutar herramienta según género ===
+    with open(log_file_path, "a") as log:
+        if genus == "klebsiella":
+            print(f"[Resistome] Ejecutando Kleborate para {args.sample}...")
+            output_file = os.path.join(resistome_dir, f"{args.sample}_kleborate.txt")
+            tool_used = "Kleborate"
 
-        with open(log_file, "a") as log:
-            subprocess.run(kleborate_cmd, check=True, stdout=log, stderr=log)
+            cmd = [
+                "kleborate",
+                "-a", assembly_file,
+                "--outdir", output_file,
+                "--p", "kpsc",
+                "--trim_headers"
+            ]
 
-        print(f"[Resistome] Kleborate finalizado. Resultados en: {kleborate_out}")
-        return kleborate_out
+        elif genus == "pseudomonas":
+            print(f"[Resistome] Ejecutando AMRFinderPlus (Pseudomonas mode) para {args.sample}...")
+            output_file = os.path.join(resistome_dir, f"{args.sample}_amrfinder_pseudomonas.txt")
+            tool_used = "AMRFinderPlus"
 
-    else:
-        print(f"[Resistome] Ejecutando AMRFinderPlus para {args.sample}...")
-        amrfinder_out = os.path.join(resistome_dir, f"{args.sample}_amrfinder.txt")
+            cmd = [
+                "amrfinder",
+                "-p", protein_faa,
+                "-O", "Pseudomonas_aeruginosa",
+                "-a", "bakta",
+                "-o", output_file,
+                "--threads", "8"
+            ]
 
-        amrfinder_cmd = [
-            "amrfinder",
-            "-n", assembly_fasta,
-            "-o", amrfinder_out,
-            "--threads", "12"
-        ]
+        else:
+            print(f"[Resistome] Ejecutando AMRFinderPlus (generic protein mode) para {args.sample}...")
+            output_file = os.path.join(resistome_dir, f"{args.sample}_amrfinder_generic.txt")
+            tool_used = "AMRFinderPlus"
 
-        with open(log_file, "a") as log:
-            subprocess.run(amrfinder_cmd, check=True, stdout=log, stderr=log)
+            cmd = [
+                "amrfinder",
+                "-p", protein_faa,
+                "-a", "bakta",
+                "-o", output_file,
+                "--threads", "8"
+            ]
 
-        print(f"[Resistome] AMRFinderPlus finalizado. Resultados en: {amrfinder_out}")
-        return amrfinder_out
+        # === Ejecutar comando y registrar logs ===
+        log.write(f"\n[Resistome] Running command: {' '.join(cmd)}\n")
+        try:
+            subprocess.run(cmd, stdout=log, stderr=log, check=True)
+            result_status = "Success"
+        except subprocess.CalledProcessError as e:
+            log.write(f"[Resistome] Error: {e}\n")
+            print(f"[Error] {tool_used} failed. Check log file: {log_file_path}")
+
+    # === Crear resumen de ejecución ===
+    with open(summary_file, "w") as summary:
+        summary.write("Tool\tStatus\tResult_File\n")
+        summary.write(f"{tool_used}\t{result_status}\t{os.path.basename(output_file)}\n")
+
+    print(f"[Resistome] {tool_used} finalizado. Resultados en: {output_file}")
+    print(f"[Resistome] Resumen guardado en: {summary_file}")
+
+    return output_file, summary_file
