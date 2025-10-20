@@ -1,0 +1,28 @@
+name: BGA_pipeline
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - trimmomatic
+  - spades
+  - flye
+  - fastqc
+  - trnascan-se
+  - aragorn
+  - #piler-cr
+  - #circos
+  - pyrodigal
+  - checkm2
+  - fastani
+  - kleborate
+  - ncbi-amrfinderplus
+  - blast
+  - bbmap
+  - ete3
+  - pip:
+      - -r requirements.txt
+      - bakta
+      - -e .

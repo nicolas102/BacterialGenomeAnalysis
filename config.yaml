@@ -1,0 +1,34 @@
+general:
+  threads: 8
+  outdir: "results/"
+
+qc:
+  tool: "trimmomatic"
+  adapters: "data/db/adapters.fa"
+
+assembly:
+  short_reads: "spades"
+  long_reads: "flye"
+  hybrid: "spades"
+
+metrics:
+  tool: "checkm"
+
+taxonomy:
+  tool: "fastani"
+  db: "data/db/fastani_db"
+
+annotation:
+  tool: "bakta"
+  db: "data/db/bakta_db"
+
+resistome:
+  klebsiella: "kleborate"
+  pseudomonas: "amrfinder"
+  other: "amrfinder"
+
+virulence:
+  klebsiella: "kleborate"
+  pseudomonas: "blast"
+  other: "blast"
+  blast_db: "data/db/virulence_db"

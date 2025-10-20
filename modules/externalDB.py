@@ -1,0 +1,116 @@
+# modules/externalDB.py
+
+import os
+import subprocess
+import tarfile
+import zipfile
+import shutil
+
+class ExternalDB:
+    def __init__(self, base_dir=None):
+        if base_dir is None:
+            conda_prefix = os.environ.get("CONDA_PREFIX", os.getcwd())
+            self.base_dir = os.path.join(conda_prefix, "data", "db")
+        else:
+            self.base_dir = os.path.join(base_dir, "data", "db")
+
+        # Subcarpetas
+        self.virulence_dir = os.path.join(self.base_dir, "virulence_db")
+        self.fastani_dir   = os.path.join(self.base_dir, "fastani_db")
+        self.bakta_dir     = os.path.join(self.base_dir, "bakta")
+        self.checkm2_dir = os.path.join(self.base_dir, "checkm2_db")
+
+        # Crear directorios
+        os.makedirs(self.virulence_dir, exist_ok=True)
+        os.makedirs(self.fastani_dir, exist_ok=True)
+        os.makedirs(self.bakta_dir, exist_ok=True)
+        os.makedirs(self.checkm2_dir, exist_ok=True)
+
+    def download_file(self, url, out_path):
+        print(f"[DB] Downloading {url} ...")
+        subprocess.run(["wget", "-O", out_path, url], check=True)
+
+    def install_from_bundle(self, url):
+        """Descarga el bundle de Zenodo y organiza VFDB y FastANI."""
+        bundle_zip = os.path.join(self.base_dir, "zenodo_bundle.zip")
+        self.download_file(url, bundle_zip)
+
+        # Descomprimir el ZIP
+        with zipfile.ZipFile(bundle_zip, "r") as zip_ref:
+            zip_ref.extractall(self.base_dir)
+
+        # --- Procesar VFDB ---
+        vfdb_path = os.path.join(self.base_dir, "VFDB.fasta")
+        if os.path.exists(vfdb_path):
+            final_vfdb = os.path.join(self.virulence_dir, "vfdb_core.fasta")
+            shutil.move(vfdb_path, final_vfdb)
+
+            print("[DB] Formatting VFDB with makeblastdb ...")
+            subprocess.run([
+                "makeblastdb",
+                "-in", final_vfdb,
+                "-dbtype", "nucl",
+                "-out", os.path.join(self.virulence_dir, "vfdb_core")
+            ], check=True)
+
+        # --- Procesar FastANI ---
+        fastani_tar = os.path.join(self.base_dir, "fastani_ref.tar.gz")
+        if os.path.exists(fastani_tar):
+            with tarfile.open(fastani_tar, "r:gz") as tar:
+                tar.extractall(self.fastani_dir)
+
+        print("[DB] VFDB y FastANI instalados desde el bundle de Zenodo.")
+
+    def install_checkm2(self):
+        """Descarga e instala la base de datos de CheckM2."""
+        print("[DB] Downloading and installing CheckM2 database ...")
+        subprocess.run([
+            "checkm2", "database", "--download",
+            "--path", self.checkm2_dir
+        ], check=True)
+
+        # Configurar variable de entorno para el resto del pipeline
+        os.environ["CHECKM2DB"] = self.checkm2_dir
+        print(f"[DB] CheckM2 database installed at {self.checkm2_dir}")
+        print(f"[DB] Environment variable CHECKM2DB set for this session.")
+
+    def install_bakta(self):
+        """Instala la base de datos de Bakta, preparando AMRFinderPlus si es posible."""
+        print("[DB] Installing Bakta DB (light)...")
+
+        # Crear rutas base
+        os.makedirs(self.bakta_dir, exist_ok=True)
+        amr_db_path = os.path.join(self.bakta_dir, "amrfinderplus-db")
+        os.makedirs(amr_db_path, exist_ok=True)
+
+        # Paso previo: intentar instalar la base de datos de AMRFinderPlus
+        print(f"[DB] Pre-instalando AMRFinderPlus database en: {amr_db_path}")
+        try:
+            subprocess.run([
+                "amrfinder_update",
+                "--force_update",
+                "--database", amr_db_path
+            ], check=True)
+            print("[DB] AMRFinderPlus database instalada correctamente.")
+        except subprocess.CalledProcessError:
+            print("[DB] WARNING: No se pudo actualizar AMRFinderPlus (probablemente por entorno macOS). Continuando...")
+
+        # Intentar descargar Bakta DB
+        print("[DB] Descargando base de datos de Bakta (light)...")
+        try:
+            subprocess.run([
+                "bakta_db", "download",
+                "--output", self.bakta_dir,
+                "--type", "light"
+            ], check=True)
+            print("[DB] Bakta database instalada exitosamente.")
+        except subprocess.CalledProcessError:
+            print("[DB] WARNING: bakta_db terminó con errores (probablemente por AMRFinderPlus). Continuando...")
+
+    def install_all(self, bundle_url):
+        """Instala todas las bases externas necesarias para el pipeline."""
+        print("[DB] === Iniciando instalación de bases externas ===")
+        self.install_from_bundle(bundle_url)
+        self.install_bakta()
+        self.install_checkm2()
+        print(f"[DB] === Todas las bases externas instaladas en {self.base_dir} ===")

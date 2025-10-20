@@ -1,0 +1,2 @@
+[console_scripts]
+bga_pipeline = main:main
