@@ -38,7 +38,7 @@ def run_virulence(args):
         kleborate_cmd = [
             "kleborate",
             "-a", assembly_fasta,
-            "--output", kleborate_out,
+            "--outdir", kleborate_out,
             "--virulence"
         ]
 
