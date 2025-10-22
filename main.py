@@ -2,6 +2,7 @@
 import argparse
 import os
 import sys
+import shutil  # 👈 para copiar el genoma ensamblado
 
 # Importar los módulos reales
 from modules.qc import QualityControl
@@ -12,6 +13,7 @@ from modules.annotation import run_annotation
 from modules.resistome import run_resistome
 from modules.virulence import run_virulence
 from modules.externalDB import ExternalDB
+from modules.report import Report  # 👈 nuevo módulo agregado
 
 
 def main():
@@ -41,10 +43,7 @@ def main():
     if args.install_db:
         base_dir = args.outdir if args.outdir else os.getcwd()
         ext_db = ExternalDB(base_dir)
-
-        # Link Zenodo bundle (VFDB + FastANI + extras)
         bundle_url = "https://zenodo.org/api/records/17363474/files-archive"
-
         ext_db.install_all(bundle_url)
         print("[INFO] Database installation complete. Exiting.")
         return
@@ -57,60 +56,67 @@ def main():
               "Si quieres instalar las bases de datos, usa: bga_pipeline --install_db --outdir <carpeta>")
         sys.exit(1)
 
-    # Crear carpeta base definida en --outdir
     os.makedirs(args.outdir, exist_ok=True)
-
-    # Archivo de log global
     log_file_path = os.path.join(args.outdir, f"{args.sample}_pipeline.log")
 
-    # Validación de modos de entrada
+    # ----------------------------
+    # Selección de modo de ejecución
+    # ----------------------------
     if args.genome:
-        # Caso 4: Genoma ensamblado → saltar QC y Assembly
-        assembly_fasta = args.genome
+        # Caso 4: genoma ensamblado → crear carpeta assembly y copiar archivo
+        assembly_dir = os.path.join(args.outdir, "assembly")
+        os.makedirs(assembly_dir, exist_ok=True)
+
+        target_fasta = os.path.join(assembly_dir, f"{args.sample}.fasta")
+        shutil.copy(args.genome, target_fasta)
+        assembly_fasta = target_fasta
+        print(f"[INFO] Using pre-assembled genome. Copied to: {assembly_fasta}")
+
     elif args.forward and args.reverse and not args.long_reads:
-        # Caso 1: short reads
         qc_runner = QualityControl(args)
         qc_forward, qc_reverse = qc_runner.run(log_file_path)
         assembly_runner = Assembly(args, qc_forward, qc_reverse)
         assembly_fasta = assembly_runner.run(log_file_path)
+
     elif args.forward and args.reverse and args.long_reads:
-        # Caso 3: híbrido
         qc_runner = QualityControl(args)
         qc_forward, qc_reverse = qc_runner.run(log_file_path)
         assembly_runner = Assembly(args, qc_forward, qc_reverse)
         assembly_fasta = assembly_runner.run(log_file_path)
+
     elif args.long_reads and not args.forward and not args.reverse:
-        # Caso 2: long reads
         qc_runner = QualityControl(args)
         qc_runner.run(log_file_path)
         assembly_runner = Assembly(args)
         assembly_fasta = assembly_runner.run(log_file_path)
+
     else:
-        print("Error: invalid combination of inputs.\n"
-              "Use one of:\n"
+        print("Error: combinación de entradas inválida.\n"
+              "Use uno de:\n"
               "  --forward R1 --reverse R2               (short reads)\n"
               "  --long_reads LONG                       (long reads)\n"
               "  --forward R1 --reverse R2 --long_reads L (hybrid)\n"
               "  --genome FASTA                          (assembled genome)")
         sys.exit(1)
 
-    # Flujo después de ensamblaje o genoma ensamblado
-    # Metrics
+    # ----------------------------
+    # Ejecución de los módulos principales
+    # ----------------------------
     metrics_runner = Metrics(args, assembly_fasta)
     metrics_runner.run(log_file_path)
 
-    # Taxonomy
     taxonomy_runner = Taxonomy()
     taxonomy_runner.run_fastani(args, log_file_path)
 
-    # Annotation
     run_annotation(args)
-
-    # Resistome
     run_resistome(args)
-
-    # Virulence
     run_virulence(args)
+
+    # ----------------------------
+    # Reporte final (nuevo módulo)
+    # ----------------------------
+    report_runner = Report(args)
+    report_runner.run()
 
     print(f"\n[Pipeline completed] Results available in: {args.outdir}")
 

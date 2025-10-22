@@ -9,6 +9,7 @@ class Taxonomy:
         """
         Ejecuta fastANI para asignación taxonómica usando una base de datos local.
         Guarda los resultados y genera un resumen con el mejor hit y promedio de ANI.
+        Si --species es pseudomonas o generic, también ejecuta MLST.
         """
 
         # === Definir rutas ===
@@ -16,30 +17,30 @@ class Taxonomy:
         taxonomy_dir = os.path.join(args.outdir, "taxonomy")
         os.makedirs(taxonomy_dir, exist_ok=True)
 
+        # === Archivos de salida ===
         ref_list = os.path.join("data", "db", "fastani_db", "DB_to_fastANI", "DB.id.txt")
         fastani_output = os.path.join(taxonomy_dir, "fastani_results.txt")
         summary_output = os.path.join(taxonomy_dir, "fastani_summary.tsv")
 
-        # === Construir comando ===
-        cmd = [
+        # === Comando FastANI ===
+        cmd_fastani = [
             "fastANI",
             "-q", assembly_file,
             "--rl", ref_list,
             "-o", fastani_output,
-            "-t", "8"   # <--- ajustado según el comando funcional
+            "-t", "8"
         ]
 
-        # === Ejecutar fastANI ===
         with open(log_file_path, "a") as log_file:
-            log_file.write(f"\n[FastANI] Running command: {' '.join(cmd)}\n")
+            log_file.write(f"\n[FastANI] Running command: {' '.join(cmd_fastani)}\n")
             try:
-                subprocess.run(cmd, stdout=log_file, stderr=log_file, check=True)
+                subprocess.run(cmd_fastani, stdout=log_file, stderr=log_file, check=True)
             except subprocess.CalledProcessError as e:
                 log_file.write(f"[FastANI] Error: {e}\n")
                 print(f"[Error] FastANI failed. Check log file: {log_file_path}")
                 return None, None
 
-        # === Procesar resultados ===
+        # === Procesar resultados de FastANI ===
         best_hit = None
         best_identity = -1.0
         total_identity = 0.0
@@ -50,26 +51,62 @@ class Taxonomy:
             with open(summary_output, "w") as outfile:
                 outfile.write("Best_Hit\tANI_Best\tANI_Average\tTotal_Hits\n")
                 outfile.write("NA\t0.00\t0.00\t0\n")
-            return fastani_output, summary_output
+        else:
+            with open(fastani_output, "r") as infile:
+                for line in infile:
+                    parts = line.strip().split("\t")
+                    if len(parts) >= 3:
+                        ref_file = parts[1]
+                        identity = float(parts[2])
+                        total_identity += identity
+                        count += 1
+                        if identity > best_identity:
+                            best_identity = identity
+                            best_hit = os.path.basename(ref_file).replace(".fasta", "")
 
-        with open(fastani_output, "r") as infile:
-            for line in infile:
-                parts = line.strip().split("\t")
-                if len(parts) >= 3:
-                    ref_file = parts[1]
-                    identity = float(parts[2])
-                    total_identity += identity
-                    count += 1
-                    if identity > best_identity:
-                        best_identity = identity
-                        best_hit = os.path.basename(ref_file).replace(".fasta", "")
-
-        avg_identity = total_identity / count if count > 0 else 0
-
-        # === Guardar resumen ===
-        with open(summary_output, "w") as outfile:
-            outfile.write("Best_Hit\tANI_Best\tANI_Average\tTotal_Hits\n")
-            outfile.write(f"{best_hit}\t{best_identity:.2f}\t{avg_identity:.2f}\t{count}\n")
+            avg_identity = total_identity / count if count > 0 else 0
+            with open(summary_output, "w") as outfile:
+                outfile.write("Best_Hit\tANI_Best\tANI_Average\tTotal_Hits\n")
+                outfile.write(f"{best_hit}\t{best_identity:.2f}\t{avg_identity:.2f}\t{count}\n")
 
         print(f"[Taxonomy] FastANI summary saved as: {summary_output}")
-        return fastani_output, summary_output
+
+        # === Ejecutar MLST solo para pseudomonas o generic ===
+        mlst_summary = None
+        if args.species.lower() in ["pseudomonas", "generic"]:
+            mlst_output = os.path.join(taxonomy_dir, "mlst_results.txt")
+            mlst_summary = os.path.join(taxonomy_dir, "mlst_summary.tsv")
+
+            cmd_mlst = ["mlst", assembly_file]
+
+            with open(log_file_path, "a") as log_file:
+                log_file.write(f"\n[MLST] Running command: {' '.join(cmd_mlst)}\n")
+                try:
+                    result = subprocess.run(cmd_mlst, stdout=subprocess.PIPE, stderr=log_file, text=True, check=True)
+                    mlst_line = result.stdout.strip()
+                    with open(mlst_output, "w") as f:
+                        f.write(mlst_line + "\n")
+
+                    # Procesar salida de MLST
+                    # Ejemplo: contigs.fa  neisseria  11149  abcZ(672) adk(3) aroE(4) fumC(3) gdh(8) pdhC(4) pgm(6)
+                    parts = mlst_line.split()
+                    if len(parts) >= 3:
+                        species = parts[1]
+                        st = parts[2]
+                        genes = parts[3:] if len(parts) > 3 else []
+                        with open(mlst_summary, "w") as out:
+                            out.write("Species\tST\tGenes\n")
+                            out.write(f"{species}\t{st}\t{' '.join(genes)}\n")
+                    else:
+                        with open(mlst_summary, "w") as out:
+                            out.write("Species\tST\tGenes\n")
+                            out.write("NA\tNA\tNA\n")
+
+                    print(f"[Taxonomy] MLST summary saved as: {mlst_summary}")
+
+                except subprocess.CalledProcessError as e:
+                    with open(log_file_path, "a") as log_file:
+                        log_file.write(f"[MLST] Error: {e}\n")
+                    print(f"[Error] MLST failed. Check log file: {log_file_path}")
+
+        return fastani_output, summary_output, mlst_summary

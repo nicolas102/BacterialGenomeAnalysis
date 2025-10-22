@@ -20,6 +20,7 @@ dependencies:
   - kleborate
   - ncbi-amrfinderplus
   - blast
+  - mlst
   - bbmap
   - ete3
   - pip:

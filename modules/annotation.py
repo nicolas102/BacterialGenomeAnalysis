@@ -25,7 +25,8 @@ def run_annotation(args):
         "--output", annotation_dir,
         "--prefix", args.sample,
         "--skip-crispr", "--skip-plot",
-        "--skip-cds", "--skip-sorf",
+        "--skip-cds",
+        "--skip-sorf",
         "--force", assembly_fasta
     ]
 

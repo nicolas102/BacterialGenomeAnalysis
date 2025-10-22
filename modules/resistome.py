@@ -19,7 +19,7 @@ def run_resistome(args):
     resistome_dir = os.path.join(args.outdir, "resistome")
     os.makedirs(resistome_dir, exist_ok=True)
 
-    log_file_path = os.path.join(resistome_dir, "resistome.log")
+    log_file_path = os.path.join(resistome_dir, f"{args.sample}_resistome.log")
     summary_file = os.path.join(resistome_dir, "resistome_summary.tsv")
 
     # === Verificar existencia del ensamblado ===
@@ -48,7 +48,7 @@ def run_resistome(args):
             cmd = [
                 "kleborate",
                 "-a", assembly_file,
-                "--outdir", output_file,
+                "--outdir", resistome_dir,   # CORREGIDO
                 "--p", "kpsc",
                 "--trim_headers"
             ]
@@ -90,9 +90,10 @@ def run_resistome(args):
             print(f"[Error] {tool_used} failed. Check log file: {log_file_path}")
 
     # === Crear resumen de ejecución ===
-    with open(summary_file, "w") as summary:
-        summary.write("Tool\tStatus\tResult_File\n")
-        summary.write(f"{tool_used}\t{result_status}\t{os.path.basename(output_file)}\n")
+    with open(summary_file, "a") as summary:
+        if os.path.getsize(summary_file) == 0:  # Si está vacío, escribe cabecera
+            summary.write("Sample\tTool\tStatus\tResult_File\n")
+        summary.write(f"{args.sample}\t{tool_used}\t{result_status}\t{os.path.basename(output_file)}\n")
 
     print(f"[Resistome] {tool_used} finalizado. Resultados en: {output_file}")
     print(f"[Resistome] Resumen guardado en: {summary_file}")
