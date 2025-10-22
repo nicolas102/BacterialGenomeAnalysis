@@ -2,121 +2,250 @@
 
 import os
 import csv
-import pandas as pd
+import re
+import statistics
+from collections import defaultdict
 
-class Report:
-    def __init__(self, args):
-        self.args = args
-        self.report_dir = os.path.join(args.outdir, "report")
-        os.makedirs(self.report_dir, exist_ok=True)
-        self.tsv_path = os.path.join(self.report_dir, "report.tsv")
-        self.html_path = os.path.join(self.report_dir, "report.html")
 
-        # Encabezados base
-        self.headers = [
-            "Sample", "File", "Module",
-            "Genome Size", "Number of contigs", "Mean length",
-            "Longest", "Shortest", "N50", "Coverage",
-            "Completeness", "Contamination",
-            "Taxonomical classification", "ANI estimate", "ST",
-            "Gene 1", "Gene 2", "Gene 3", "Gene 4", "Gene 5", "Gene 6", "Gene 7",
-            "CDS", "gene", "rRNA", "tRNA", "tmRNA"
-        ]
+def generate_report(args):
+    """
+    Genera un reporte maestro con los resultados de todos los módulos,
+    integrando métricas, taxonomía, anotación, resistoma y viruloma.
+    """
 
-    def collect_metrics(self):
-        """
-        Esta función reunirá los valores a partir de los outputs generados
-        por los otros módulos (assembly, metrics, taxonomy, etc.)
-        Por ahora dejaremos valores simulados o placeholders.
-        """
-        data = {
-            "Sample": self.args.samplename,
-            "File": f"{self.args.samplename}.fasta",
-            "Module": "Consensus",
-            "Genome Size": "5.2 Mb",
-            "Number of contigs": 48,
-            "Mean length": 108000,
-            "Longest": 390000,
-            "Shortest": 1200,
-            "N50": 150000,
-            "Coverage": "95x",
-            "Completeness": 98.7,
-            "Contamination": 0.8,
-            "Taxonomical classification": "Klebsiella pneumoniae",
-            "ANI estimate": "99.12",
-            "ST": "ST15",
-            "Gene 1": "blaCTX-M-15",
-            "Gene 2": "aac(6’)-Ib",
-            "Gene 3": "qnrB",
-            "Gene 4": "rmpA",
-            "Gene 5": "ybtS",
-            "Gene 6": "iroB",
-            "Gene 7": "iucA",
-            "CDS": 5231,
-            "gene": 5120,
-            "rRNA": 6,
-            "tRNA": 68,
-            "tmRNA": 1
-        }
-        return data
+    sample = args.sample
+    module = args.species
+    outdir = args.outdir
 
-    def write_tsv(self, data):
-        """
-        Escribe el TSV con los encabezados y los datos recolectados.
-        """
-        with open(self.tsv_path, "w", newline='') as tsvfile:
-            writer = csv.DictWriter(tsvfile, fieldnames=self.headers, delimiter="\t")
-            writer.writeheader()
-            writer.writerow(data)
+    print(f"[Report] Generando reporte integrado para {sample}...")
 
-    def generate_html(self):
-        """
-        Genera el archivo HTML a partir del TSV.
-        """
-        df = pd.read_csv(self.tsv_path, sep="\t")
-        html_content = df.to_html(index=False, border=0, justify='center', classes='report-table')
-        with open(self.html_path, "w") as htmlfile:
-            htmlfile.write(f"""
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <title>Genome Report - {self.args.samplename}</title>
-                <style>
-                    body {{
-                        font-family: Arial, sans-serif;
-                        margin: 20px;
-                        background-color: #f8f9fa;
-                    }}
-                    h1 {{
-                        color: #333;
-                    }}
-                    .report-table {{
-                        border-collapse: collapse;
-                        width: 100%;
-                    }}
-                    .report-table th, .report-table td {{
-                        border: 1px solid #ddd;
-                        padding: 8px;
-                    }}
-                    .report-table th {{
-                        background-color: #007BFF;
-                        color: white;
-                        text-align: center;
-                    }}
-                    .report-table tr:nth-child(even) {{
-                        background-color: #f2f2f2;
-                    }}
-                </style>
-            </head>
-            <body>
-                <h1>Genome Summary Report: {self.args.samplename}</h1>
-                {html_content}
-            </body>
-            </html>
-            """)
+    # ==== 1️⃣ ARCHIVOS BASE ====
+    assembly_fasta = os.path.join(outdir, "assembly", f"{sample}.fasta")
+    metrics_file = os.path.join(outdir, "metrics", "checkm2_output", "quality_report.tsv")
+    fastani_file = os.path.join(outdir, "taxonomy", "fastani_summary.tsv")
+    mlst_file = os.path.join(outdir, "taxonomy", "mlst_summary.tsv")
+    kleborate_file = os.path.join(outdir, "resistome", "klebsiella_pneumo_complex_output.txt")
+    bakta_txt = os.path.join(outdir, "annotation", f"{sample}.txt")
+    amr_file = os.path.join(outdir, "resistome", f"{sample}_amrfinder.txt")
+    vir_file = os.path.join(outdir, "virulome", f"{sample}_virulence_blast.tsv")
 
-    def run(self):
-        data = self.collect_metrics()
-        self.write_tsv(data)
-        self.generate_html()
-        print(f"[REPORT] Report generated in: {self.report_dir}")
+    # ==== 2️⃣ MÉTRICAS ENSAMBLADO ====
+    genome_size = num_contigs = mean_len = longest = shortest = n50 = coverage = "FAIL"
+
+    try:
+        contig_lengths = []
+        with open(assembly_fasta) as f:
+            seq = ""
+            for line in f:
+                if line.startswith(">"):
+                    if seq:
+                        contig_lengths.append(len(seq))
+                    seq = ""
+                else:
+                    seq += line.strip()
+            if seq:
+                contig_lengths.append(len(seq))
+
+        num_contigs = len(contig_lengths)
+        genome_size = sum(contig_lengths)
+        mean_len = int(statistics.mean(contig_lengths))
+        longest = max(contig_lengths)
+        shortest = min(contig_lengths)
+
+        sorted_lens = sorted(contig_lengths, reverse=True)
+        csum = 0
+        half = genome_size / 2
+        for l in sorted_lens:
+            csum += l
+            if csum >= half:
+                n50 = l
+                break
+
+        if args.forward and os.path.exists(args.forward):
+            line_count = sum(1 for _ in open(args.forward))
+            total_fastq_bases = (line_count / 4) * 150 * 2
+            coverage = round(total_fastq_bases / genome_size, 1)
+        else:
+            coverage = "NA"
+
+    except Exception as e:
+        print(f"[Report WARNING] No se pudo calcular métricas de ensamblado: {e}")
+
+    # ==== 3️⃣ COMPLETENESS / CONTAMINATION ====
+    completeness = contamination = "FAIL"
+    try:
+        with open(metrics_file) as f:
+            reader = csv.DictReader(f, delimiter="\t")
+            for row in reader:
+                if row.get("Bin Id") == sample:
+                    completeness = row.get("Completeness", "FAIL")
+                    contamination = row.get("Contamination", "FAIL")
+                    break
+    except FileNotFoundError:
+        print(f"[Report WARNING] No se encontró: {metrics_file}")
+
+    # ==== 4️⃣ TAXONOMÍA (FastANI) ====
+    tax_class = ani_estimate = "FAIL"
+    try:
+        with open(fastani_file) as f:
+            reader = csv.DictReader(f, delimiter="\t")
+            for row in reader:
+                tax_class = row.get("Best_Hit", "FAIL")
+                ani_estimate = row.get("ANI_Best", "FAIL")
+                break
+    except Exception as e:
+        print(f"[Report WARNING] Error leyendo FastANI: {e}")
+
+    # ==== 5️⃣ MLST / KLEBORATE ====
+    st = "FAIL"
+    genes = ["FAIL"] * 7
+    try:
+        if module.lower() in ["pseudomonas", "generic"]:
+            with open(mlst_file) as f:
+                first_line = f.readline().strip()
+                headers = re.split(r"\s+", first_line)
+                reader = csv.DictReader(f, fieldnames=headers, delimiter="\t")
+                for row in reader:
+                    st = row.get("ST", "FAIL")
+                    gene_concat = row.get("Genes", "")
+                    if gene_concat:
+                        gene_list = re.split(r"[;,\s]+", gene_concat.strip())
+                        genes = gene_list[:7] + ["FAIL"] * (7 - len(gene_list))
+                    break
+        elif module.lower() == "klebsiella":
+            with open(kleborate_file) as f:
+                reader = csv.DictReader(f, delimiter="\t")
+                for row in reader:
+                    st = row.get("ST", "FAIL")
+                    genes = [row.get(g, "FAIL") for g in ["gapA", "infB", "mdh", "pgi", "phoE", "rpoB", "tonB"]]
+                    break
+    except Exception as e:
+        print(f"[Report WARNING] MLST/Kleborate error: {e}")
+
+    # ==== 6️⃣ ANOTACIÓN (bakta .txt) ====
+    cds = rrna = trna = tmrna = repeat_region = "FAIL"
+    try:
+        with open(bakta_txt) as f:
+            for line in f:
+                if line.startswith("CDSs:"):
+                    cds = line.strip().split(":")[1].strip()
+                elif line.startswith("tRNAs:"):
+                    trna = line.strip().split(":")[1].strip()
+                elif line.startswith("tmRNAs:"):
+                    tmrna = line.strip().split(":")[1].strip()
+                elif line.startswith("rRNAs:"):
+                    rrna = line.strip().split(":")[1].strip()
+                elif line.startswith("ncRNA regions:"):
+                    repeat_region = line.strip().split(":")[1].strip()
+    except FileNotFoundError:
+        print(f"[Report WARNING] No se encontró archivo bakta: {bakta_txt}")
+
+    # ==== 7️⃣ RESISTOMA ====
+    resistome_data = defaultdict(str)
+    if module.lower() == "klebsiella":
+        try:
+            with open(kleborate_file) as f:
+                reader = csv.DictReader(f, delimiter="\t")
+                for row in reader:
+                    for col in [
+                        "AGly_acquired", "Col_acquired", "Fcyn_acquired", "Flq_acquired",
+                        "Gly_acquired", "MLS_acquired", "Phe_acquired", "Rif_acquired",
+                        "Sul_acquired", "Tet_acquired", "Tgc_acquired", "Tmt_acquired",
+                        "Bla_acquired", "Bla_inhR_acquired", "Bla_ESBL_acquired",
+                        "Bla_ESBL_inhR_acquired", "Bla_Carb_acquired", "Bla_chr",
+                        "SHV_mutations", "Omp_mutations", "Col_mutations", "Flq_mutations",
+                        "resistance_score"
+                    ]:
+                        resistome_data[col] = row.get(col, "FAIL")
+                    break
+        except Exception as e:
+            print(f"[Report WARNING] Error leyendo resistoma Klebsiella: {e}")
+    elif module.lower() in ["pseudomonas", "generic"]:
+        try:
+            if os.path.exists(amr_file):
+                with open(amr_file) as f:
+                    reader = csv.DictReader(f, delimiter="\t")
+                    class_genes = defaultdict(list)
+                    for row in reader:
+                        drug_class = row.get("Class", "UNKNOWN")
+                        gene = row.get("Element symbol", "")
+                        if gene:
+                            class_genes[drug_class].append(gene)
+                    for c, genes_list in class_genes.items():
+                        resistome_data[c] = ";".join(sorted(set(genes_list)))
+        except Exception as e:
+            print(f"[Report WARNING] Error leyendo AMRFinder: {e}")
+
+    # ==== 8️⃣ VIRULOMA ====
+    virulence_data = defaultdict(str)
+    if module.lower() == "klebsiella":
+        try:
+            with open(kleborate_file) as f:
+                reader = csv.DictReader(f, delimiter="\t")
+                for row in reader:
+                    for col in [
+                        "CbST", "Colibactin", "clbA", "clbB", "clbC", "clbD", "clbE", "clbF",
+                        "clbG", "clbH", "clbI", "clbL", "clbM", "clbN", "clbO", "clbP", "clbQ",
+                        "AbST", "Aerobactin", "iucA", "iucB", "iucC", "iucD", "iutA",
+                        "SmST", "Salmochelin", "iroB", "iroC", "iroD", "iroN",
+                        "RmST", "RmpADCrmpA", "rmpA", "rmpD", "rmpC", "virulence_score"
+                    ]:
+                        virulence_data[col] = row.get(col, "FAIL")
+                    break
+        except Exception as e:
+            print(f"[Report WARNING] Error leyendo viruloma Klebsiella: {e}")
+    elif module.lower() in ["pseudomonas", "generic"]:
+        try:
+            if os.path.exists(vir_file):
+                with open(vir_file) as f:
+                    for line in f:
+                        parts = line.strip().split("\t")
+                        if len(parts) >= 4:
+                            perc_identity = float(parts[2])
+                            gene_id = parts[1].split("~~~")[1]
+                            if perc_identity >= 98:
+                                virulence_data[gene_id] = perc_identity
+        except Exception as e:
+            print(f"[Report WARNING] Error leyendo viruloma BLAST: {e}")
+
+    # ==== 9️⃣ CREAR REPORTE ====
+    report_file = os.path.join(outdir, f"{sample}_final_report.tsv")
+
+    if module.lower() == "klebsiella":
+        gene_headers = ["gapA", "infB", "mdh", "pgi", "phoE", "rpoB", "tonB"]
+    else:
+        gene_headers = ["Gene1", "Gene2", "Gene3", "Gene4", "Gene5", "Gene6", "Gene7"]
+
+    headers = [
+        "Sample", "File", "Module", "Genome Size", "Contigs", "Mean length",
+        "Longest", "Shortest", "N50", "Coverage", "Completeness", "Contamination",
+        "Taxonomy", "ANI", "ST",
+        *gene_headers,
+        "CDS", "rRNA", "tRNA", "tmRNA", "repeat_Region"
+    ]
+
+    headers.extend(sorted(resistome_data.keys()))
+    headers.extend(sorted(virulence_data.keys()))
+
+    # Solo nombre del archivo sin ruta ni extensión
+    file_used = args.forward or args.long_reads or args.genome or "UNKNOWN"
+    file_used = os.path.splitext(os.path.basename(file_used))[0] if file_used != "UNKNOWN" else "UNKNOWN"
+
+    row = [
+        sample, file_used, module, genome_size, num_contigs, mean_len, longest, shortest,
+        n50, coverage, completeness, contamination, tax_class, ani_estimate, st,
+        *genes, cds, rrna, trna, tmrna, repeat_region
+    ]
+
+    for k in sorted(resistome_data.keys()):
+        row.append(resistome_data[k])
+    for k in sorted(virulence_data.keys()):
+        row.append(virulence_data[k])
+
+    with open(report_file, "w") as out:
+        writer = csv.writer(out, delimiter="\t")
+        writer.writerow(headers)
+        writer.writerow(row)
+
+    print(f"[Report] Reporte maestro generado: {report_file}")
+    return report_file

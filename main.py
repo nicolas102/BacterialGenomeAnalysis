@@ -13,7 +13,7 @@ from modules.annotation import run_annotation
 from modules.resistome import run_resistome
 from modules.virulence import run_virulence
 from modules.externalDB import ExternalDB
-from modules.report import Report  # 👈 nuevo módulo agregado
+from modules.report import generate_report
 
 
 def main():
@@ -43,7 +43,7 @@ def main():
     if args.install_db:
         base_dir = args.outdir if args.outdir else os.getcwd()
         ext_db = ExternalDB(base_dir)
-        bundle_url = "https://zenodo.org/api/records/17363474/files-archive"
+        bundle_url = "https://zenodo.org/api/records/17419889/files-archive"
         ext_db.install_all(bundle_url)
         print("[INFO] Database installation complete. Exiting.")
         return
@@ -115,8 +115,7 @@ def main():
     # ----------------------------
     # Reporte final (nuevo módulo)
     # ----------------------------
-    report_runner = Report(args)
-    report_runner.run()
+    generate_report(args)
 
     print(f"\n[Pipeline completed] Results available in: {args.outdir}")
 

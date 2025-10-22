@@ -9,6 +9,7 @@ dependencies:
   - trimmomatic
   - spades
   - flye
+  - gsl
   - fastqc
   - trnascan-se
   - aragorn
@@ -23,6 +24,7 @@ dependencies:
   - mlst
   - bbmap
   - ete3
+  - mash
   - pip:
       - -r requirements.txt
       - bakta

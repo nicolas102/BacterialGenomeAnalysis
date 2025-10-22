@@ -28,7 +28,7 @@ def run_virulence(args):
 
     # --- Ruta absoluta a la base de datos de virulencia ---
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    virulence_db = os.path.join(project_root, "data", "db", "virulence_db")
+    virulence_db = os.path.join(project_root, "data", "db", "virulence_db", "vfdb_core")
 
     # --- Ejecución de BLAST ---
     print(f"[Virulence] Ejecutando BLAST (DB local de virulencia) para {args.sample}...")
