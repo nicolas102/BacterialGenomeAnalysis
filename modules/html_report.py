@@ -1,7 +1,6 @@
 # modules/html_report.py
 
 import os
-import pandas
 import pandas as pd
 from jinja2 import Template
 from datetime import datetime
@@ -23,16 +22,16 @@ def generate_html_reports(args, tsv_file, module_status):
         "Taxonomic Assignment": ["Taxonomy", "ANI", "Species", "Clade"],
         "Genome Annotation": ["CDS", "rRNA", "tRNA", "tmRNA", "repeat_Region"],
         "Resistome Analysis": [k for k in row.keys() if any(x in k.lower() for x in ["resistance", "bla", "amr", "acquired", "mutation", "class"])],
-        "Virulence Factors": [k for k in row.keys() if any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])]
+        "Virulence Factors": [k for k in row.keys() if any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])],
     }
 
     for k in sections:
         sections[k] = [x for x in sections[k] if x in row or x in ["Sample", "Input File"]]
 
-    # Eliminar "Sample Overview" de los estados del módulo
+    # Eliminar "Sample Overview" del estado de módulos
     module_status_filtered = {m: s for m, s in module_status.items() if m.lower() != "sample overview"}
 
-    # Plantilla HTML
+    # Plantilla HTML con logotipo que cambia según el modo
     html_template = Template("""
 <!DOCTYPE html>
 <html lang="en">
@@ -77,14 +76,24 @@ def generate_html_reports(args, tsv_file, module_status):
       display: flex;
       flex-direction: column;
       transition: 0.3s;
+      align-items: center;
     }
     .sidebar h2 {
       color: var(--accent-color);
       font-size: 20px;
       text-align: center;
-      margin-bottom: 15px;
+      margin-bottom: 10px;
       border-bottom: 1px solid var(--border-color);
-      padding-bottom: 10px;
+      padding-bottom: 8px;
+    }
+    .logo {
+      margin-bottom: 10px;
+    }
+    .logo img {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      transition: opacity 0.3s ease;
     }
     .info-block {
       font-size: 13px;
@@ -92,6 +101,7 @@ def generate_html_reports(args, tsv_file, module_status):
       line-height: 1.5em;
       border-bottom: 1px solid var(--border-color);
       padding-bottom: 10px;
+      width: 100%;
     }
     .info-block strong {
       color: var(--accent-color);
@@ -106,6 +116,7 @@ def generate_html_reports(args, tsv_file, module_status):
       font-size: 15px;
       cursor: pointer;
       border-radius: 6px;
+      width: 100%;
       transition: 0.3s;
     }
     .tab:hover {
@@ -204,6 +215,9 @@ def generate_html_reports(args, tsv_file, module_status):
   </div>
 
   <div class="sidebar">
+    <div class="logo">
+      <img id="logo-img" src="{{ dark_logo }}" alt="BGA logo">
+    </div>
     <h2>BGA Report</h2>
     <div class="info-block">
       <strong>Generated on:</strong> {{ date }}<br>
@@ -259,32 +273,42 @@ def generate_html_reports(args, tsv_file, module_status):
     const tabs = document.querySelectorAll('.tab');
     const sections = document.querySelectorAll('.section');
     const toggle = document.getElementById('theme-toggle');
+    const logoImg = document.getElementById('logo-img');
+
     function openSection(sectionId) {
       sections.forEach(s => s.style.display = 'none');
       document.getElementById(sectionId).style.display = 'block';
       tabs.forEach(t => t.classList.remove('active'));
       event.target.classList.add('active');
     }
-    // Modo por defecto y persistencia
+
     document.addEventListener('DOMContentLoaded', function() {
       const savedTheme = localStorage.getItem('theme') || 'dark';
       document.body.classList.toggle('light-mode', savedTheme === 'light');
       toggle.checked = savedTheme === 'light';
+      logoImg.src = savedTheme === 'light' ? "{{ light_logo }}" : "{{ dark_logo }}";
+
       if (tabs.length > 0) {
         tabs[0].classList.add('active');
         sections[0].style.display = 'block';
       }
       $('table.display').DataTable();
     });
+
     toggle.addEventListener('change', () => {
       const mode = toggle.checked ? 'light' : 'dark';
       document.body.classList.toggle('light-mode', mode === 'light');
+      logoImg.src = mode === 'light' ? "{{ light_logo }}" : "{{ dark_logo }}";
       localStorage.setItem('theme', mode);
     });
   </script>
 </body>
 </html>
 """)
+
+    # Rutas absolutas para los logos locales
+    dark_logo = os.path.join("icon", "Dark.PNG")
+    light_logo = os.path.join("icon", "Light.PNG")
 
     html_content = html_template.render(
         sample=args.sample,
@@ -293,7 +317,9 @@ def generate_html_reports(args, tsv_file, module_status):
         date=datetime.now().strftime("%Y-%m-%d %H:%M"),
         row=row,
         sections=sections,
-        module_status_filtered=module_status_filtered
+        module_status_filtered=module_status_filtered,
+        dark_logo=dark_logo,
+        light_logo=light_logo
     )
 
     html_out = os.path.join(args.outdir, f"{args.sample}_report.html")
