@@ -1,7 +1,7 @@
 <!-- Ícono alineado a la derecha -->
-<img align="right" width="160" height="160" alt="BGA logo" src="https://github.com/user-attachments/assets/65e7356b-d81b-40fa-b8a5-94cf5ae68603" />
+<img align="right" width="220" height="220" alt="BGA logo" src="https://github.com/user-attachments/assets/65e7356b-d81b-40fa-b8a5-94cf5ae68603" />
 
-# 🧬 BacterialGenomeAnalysis (BGA)
+## 🧬 BacterialGenomeAnalysis (BGA)
 
 **BacterialGenomeAnalysis (BGA)** es un *pipeline automatizado para el análisis de genomas bacterianos*, que integra control de calidad, ensamblaje, anotación, análisis de resistoma y factores de virulencia, así como la asignación taxonómica mediante **FastANI**.
 
@@ -10,11 +10,11 @@
 ## 🚀 Características principales
 
 - **Control de calidad** de lecturas (Illumina, ONT o híbrido)
-- **Ensambles** con *SPAdes*, *MEGAHIT* o *Flye* (según tipo de lectura)
+- **Ensambles** con *SPAdes*, o *Flye* (según tipo de lectura)
 - **Evaluación de calidad genómica** con *CheckM2*
 - **Asignación taxonómica** mediante *FastANI*
 - **Anotación funcional** con *Bakta*
-- **Resistoma** (genes de resistencia a antibióticos)
+- **Resistoma** (genes de resistencia a antibióticos) con *Kleborate* o *AMRFinder Plus*
 - **Factores de virulencia** (VFDB)
 - **Reportes integrados**:
   - `.tsv` resumen tabular
@@ -35,12 +35,17 @@ conda activate BGA_pipeline
 
 ```
 
+## 🧩🧩 Actualizacion de paquetes dentro del entorno
+```bash
+ mamba update --all
+```
+
 ## 🗂️ Instalación de bases de datos
 
 Antes del primer análisis, instala las bases de datos necesarias:
 
 ```bash
-python main.py --install_db --outdir /ruta/a/db
+python main.py --install_db
 ```
 
 Esto descargará e instalará automáticamente:
@@ -50,6 +55,8 @@ VFDB (virulencia)
 Bakta (anotación)
 
 FastANI (taxonomía)
+
+Nota: Automaticamente quedaran guardados en la ruta ``` data/db ```, en el path del pipeline
 
 ## 🔬 Ejecución del pipeline
 🔹 Lecturas cortas (Illumina)
