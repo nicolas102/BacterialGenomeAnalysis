@@ -14,6 +14,7 @@ from modules.resistome import run_resistome
 from modules.virulence import run_virulence
 from modules.externalDB import ExternalDB
 from modules.report import generate_report
+from modules.html_report import generate_html_reports
 
 
 def main():
@@ -113,13 +114,89 @@ def main():
     run_virulence(args)
 
     # ----------------------------
-    # Reporte final (nuevo módulo)
+    # Reporte final (TSV + HTML)
     # ----------------------------
-    generate_report(args)
+    print("[INFO] Generating summary reports (TSV and HTML)...")
 
-    print(f"\n[Pipeline completed] Results available in: {args.outdir}")
+    # Ruta del TSV final
+    tsv_report_path = os.path.join(args.outdir, f"{args.sample}_final_report.tsv")
+
+    # Detectar automáticamente el estado de cada módulo
+    module_status = {}
+
+    # 1. Assembly
+    assembly_dir = os.path.join(args.outdir, "assembly")
+    if os.path.exists(os.path.join(assembly_dir, f"{args.sample}.fasta")):
+        module_status["Assembly"] = "ok"
+    elif os.path.exists(assembly_dir):
+        module_status["Assembly"] = "failed"
+    else:
+        module_status["Assembly"] = "skipped"
+
+    # 2. Genome Quality (CheckM2)
+    checkm_path = os.path.join(args.outdir, "metrics", "checkm2_output", "quality_report.tsv")
+    if os.path.exists(checkm_path):
+        module_status["Genome Quality (CheckM2)"] = "ok"
+    elif os.path.exists(os.path.join(args.outdir, "metrics")):
+        module_status["Genome Quality (CheckM2)"] = "failed"
+    else:
+        module_status["Genome Quality (CheckM2)"] = "skipped"
+
+    # 3. Taxonomy (FastANI)
+    fastani_summary = os.path.join(args.outdir, "taxonomy", "fastani_summary.tsv")
+    if os.path.exists(fastani_summary):
+        module_status["Taxonomic Assignment"] = "ok"
+    elif os.path.exists(os.path.join(args.outdir, "taxonomy")):
+        module_status["Taxonomic Assignment"] = "failed"
+    else:
+        module_status["Taxonomic Assignment"] = "skipped"
+
+    # 4. Annotation (Bakta)
+    bakta_dir = os.path.join(args.outdir, "annotation")
+    if os.path.exists(os.path.join(bakta_dir, f"{args.sample}.gbff")) or \
+       os.path.exists(os.path.join(bakta_dir, "bakta_results.tsv")):
+        module_status["Genome Annotation"] = "ok"
+    elif os.path.exists(bakta_dir):
+        module_status["Genome Annotation"] = "failed"
+    else:
+        module_status["Genome Annotation"] = "skipped"
+
+    # 5. Resistome
+    resistome_summary = os.path.join(args.outdir, "resistome", "resistome_summary.tsv")
+    if os.path.exists(resistome_summary):
+        module_status["Resistome Analysis"] = "ok"
+    elif os.path.exists(os.path.join(args.outdir, "resistome")):
+        module_status["Resistome Analysis"] = "failed"
+    else:
+        module_status["Resistome Analysis"] = "skipped"
+
+    # 6. Virulence
+    virulence_summary = os.path.join(args.outdir, "virulence", "virulence_summary.tsv")
+    if os.path.exists(virulence_summary):
+        module_status["Virulence Factors"] = "ok"
+    elif os.path.exists(os.path.join(args.outdir, "virulence")):
+        module_status["Virulence Factors"] = "failed"
+    else:
+        module_status["Virulence Factors"] = "skipped"
+
+    # 7. Sample overview
+    module_status["Sample Overview"] = "ok"
+
+    # Generar el TSV
+    try:
+        generate_report(args)
+    except Exception as e:
+        print(f"[Report WARNING] No se pudo generar el TSV: {e}")
+
+    # Generar el HTML
+    try:
+        if not os.path.isfile(tsv_report_path):
+            print(f"[Report WARNING] No se encontró el TSV ({tsv_report_path}), se omitirá el reporte HTML.")
+        else:
+            generate_html_reports(args, tsv_report_path, module_status)
+    except Exception as e:
+        print(f"[Report WARNING] Error al generar el HTML: {e}")
 
 
 if __name__ == "__main__":
     main()
-

@@ -248,4 +248,12 @@ def generate_report(args):
         writer.writerow(row)
 
     print(f"[Report] Reporte maestro generado: {report_file}")
+
+    # ==== 🔟 GENERAR HTML DESDE EL TSV ====
+    try:
+        from modules.html_report import generate_html_reports
+        generate_html_reports(report_file, sample, module)
+    except Exception as e:
+        print(f"[Report WARNING] No se pudo generar el HTML: {e}")
+
     return report_file
