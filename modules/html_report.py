@@ -14,9 +14,12 @@ def generate_html_reports(args, tsv_file, module_status):
     df = pd.read_csv(tsv_file, sep="\t")
     row = df.iloc[0].to_dict()
 
+    # ✅ Obtener el Input File desde la columna 'File' del TSV
+    input_file_tsv = row.get("File", args.genome)
+
     # Secciones del reporte
     sections = {
-        "Sample Overview": ["Sample", "Input File"],
+        "Sample Overview": ["Sample", "Input File", "Species mode", "Module Status"],
         "Assembly Metrics": ["Genome Size", "Contigs", "Mean length", "Longest", "Shortest", "N50", "Coverage"],
         "Genome Quality (CheckM2)": ["Completeness", "Contamination"],
         "Taxonomic Assignment": ["Taxonomy", "ANI", "Species", "Clade"],
@@ -26,12 +29,19 @@ def generate_html_reports(args, tsv_file, module_status):
     }
 
     for k in sections:
-        sections[k] = [x for x in sections[k] if x in row or x in ["Sample", "Input File"]]
+        sections[k] = [x for x in sections[k] if x in row or x in ["Sample", "Input File", "Species mode", "Module Status"]]
 
     # Eliminar "Sample Overview" del estado de módulos
     module_status_filtered = {m: s for m, s in module_status.items() if m.lower() != "sample overview"}
 
-    # Plantilla HTML con logotipo que cambia según el modo
+    # 🔹 Colores de estado
+    status_colors = {
+        "ok": "limegreen",
+        "warning": "orange",
+        "fail": "red"
+    }
+
+    # Plantilla HTML actualizada
     html_template = Template("""
 <!DOCTYPE html>
 <html lang="en">
@@ -67,6 +77,7 @@ def generate_html_reports(args, tsv_file, module_status):
       height: 100vh;
       transition: 0.3s;
     }
+
     /* Sidebar */
     .sidebar {
       width: 270px;
@@ -75,37 +86,27 @@ def generate_html_reports(args, tsv_file, module_status):
       box-shadow: 2px 0 8px rgba(0,0,0,0.3);
       display: flex;
       flex-direction: column;
-      transition: 0.3s;
       align-items: center;
+      transition: 0.3s;
     }
     .sidebar h2 {
       color: var(--accent-color);
       font-size: 20px;
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       border-bottom: 1px solid var(--border-color);
-      padding-bottom: 8px;
-    }
-    .logo {
-      margin-bottom: 10px;
-    }
-    .logo img {
-      width: 160px;
-      height: 160px;
-      border-radius: 50%;
-      transition: opacity 0.3s ease;
+      padding-bottom: 6px;
     }
     .info-block {
       font-size: 13px;
-      margin-bottom: 20px;
+      margin-bottom: 15px;
       line-height: 1.5em;
       border-bottom: 1px solid var(--border-color);
       padding-bottom: 10px;
       width: 100%;
     }
-    .info-block strong {
-      color: var(--accent-color);
-    }
+    .info-block strong { color: var(--accent-color); }
+
     .tab {
       background: none;
       border: none;
@@ -128,6 +129,7 @@ def generate_html_reports(args, tsv_file, module_status):
       color: #fff;
       font-weight: bold;
     }
+
     /* Content */
     .content {
       flex-grow: 1;
@@ -135,10 +137,8 @@ def generate_html_reports(args, tsv_file, module_status):
       overflow-y: auto;
       transition: 0.3s;
     }
-    h1 {
-      color: var(--accent-color);
-      margin-top: 0;
-    }
+    h1, h2 { color: var(--accent-color); margin-top: 0; }
+
     table {
       border-collapse: collapse;
       width: 100%;
@@ -158,9 +158,11 @@ def generate_html_reports(args, tsv_file, module_status):
     }
     tr:nth-child(even) { background-color: rgba(255,255,255,0.05); }
     tr:hover { background-color: rgba(255,255,255,0.1); }
+
     .status-dot { font-size: 16px; margin-right: 6px; }
     a { color: var(--accent-color); text-decoration: none; }
     a:hover { text-decoration: underline; }
+
     /* Toggle Switch */
     .toggle-container {
       position: absolute;
@@ -196,14 +198,11 @@ def generate_html_reports(args, tsv_file, module_status):
       transition: 0.4s;
       border-radius: 50%;
     }
-    input:checked + .slider {
-      background-color: var(--accent-color);
-    }
-    input:checked + .slider:before {
-      transform: translateX(24px);
-    }
+    input:checked + .slider { background-color: var(--accent-color); }
+    input:checked + .slider:before { transform: translateX(24px); }
   </style>
 </head>
+
 <body class="dark-mode">
   <div class="toggle-container">
     <span>🌙</span>
@@ -215,15 +214,13 @@ def generate_html_reports(args, tsv_file, module_status):
   </div>
 
   <div class="sidebar">
-    <div class="logo">
-      <img id="logo-img" src="{{ dark_logo }}" alt="BGA logo">
-    </div>
     <h2>BGA Report</h2>
     <div class="info-block">
       <strong>Generated on:</strong> {{ date }}<br>
       <strong>Species mode:</strong> {{ species }}<br>
       <strong>Input file:</strong> {{ input_file }}
     </div>
+
     {% for section in sections.keys() %}
       <button class="tab" onclick="openSection('{{ section|replace(' ', '_') }}')">{{ section }}</button>
     {% endfor %}
@@ -233,26 +230,28 @@ def generate_html_reports(args, tsv_file, module_status):
     {% for section, fields in sections.items() %}
       <div id="{{ section|replace(' ', '_') }}" class="section" style="display: none;">
         <h2>{{ section }}</h2>
+
         {% if section == "Sample Overview" %}
           <table>
             <tr><th>Sample</th><td>{{ sample }}</td></tr>
             <tr><th>Input File</th><td>{{ input_file }}</td></tr>
-            <tr><th>Module Status</th>
-              <td>
-                {% for module, status in module_status_filtered.items() %}
-                  {{ module }}:
-                  {% if status == "ok" %}
-                    <span class="status-dot" style="color:lime;">●</span>
-                  {% elif status == "skipped" %}
-                    <span class="status-dot" style="color:orange;">●</span>
-                  {% else %}
-                    <span class="status-dot" style="color:red;">●</span>
-                  {% endif %}
-                  <br>
-                {% endfor %}
-              </td>
-            </tr>
+            <tr><th>Species mode</th><td>{{ species }}</td></tr>
           </table>
+
+          <h3>Module Status</h3>
+          <table>
+            <thead><tr><th>Module</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for module, status in module_status_filtered.items() %}
+                {% set color = status_colors.get(status.lower(), "gray") %}
+                <tr>
+                  <td>{{ module }}</td>
+                  <td><span class="status-dot" style="color:{{ color }}">●</span>{{ status }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
         {% elif fields %}
           <table id="{{ section|replace(' ', '_') }}_table" class="display">
             <thead><tr><th>Field</th><th>Value</th></tr></thead>
@@ -273,7 +272,6 @@ def generate_html_reports(args, tsv_file, module_status):
     const tabs = document.querySelectorAll('.tab');
     const sections = document.querySelectorAll('.section');
     const toggle = document.getElementById('theme-toggle');
-    const logoImg = document.getElementById('logo-img');
 
     function openSection(sectionId) {
       sections.forEach(s => s.style.display = 'none');
@@ -286,7 +284,6 @@ def generate_html_reports(args, tsv_file, module_status):
       const savedTheme = localStorage.getItem('theme') || 'dark';
       document.body.classList.toggle('light-mode', savedTheme === 'light');
       toggle.checked = savedTheme === 'light';
-      logoImg.src = savedTheme === 'light' ? "{{ light_logo }}" : "{{ dark_logo }}";
 
       if (tabs.length > 0) {
         tabs[0].classList.add('active');
@@ -298,7 +295,6 @@ def generate_html_reports(args, tsv_file, module_status):
     toggle.addEventListener('change', () => {
       const mode = toggle.checked ? 'light' : 'dark';
       document.body.classList.toggle('light-mode', mode === 'light');
-      logoImg.src = mode === 'light' ? "{{ light_logo }}" : "{{ dark_logo }}";
       localStorage.setItem('theme', mode);
     });
   </script>
@@ -306,24 +302,19 @@ def generate_html_reports(args, tsv_file, module_status):
 </html>
 """)
 
-    # Rutas absolutas para los logos locales
-    dark_logo = os.path.join("icon", "Dark.PNG")
-    light_logo = os.path.join("icon", "Light.PNG")
-
     html_content = html_template.render(
         sample=args.sample,
         species=args.species,
-        input_file=args.genome,
+        input_file=input_file_tsv,  # ✅ Ahora viene del TSV
         date=datetime.now().strftime("%Y-%m-%d %H:%M"),
         row=row,
         sections=sections,
         module_status_filtered=module_status_filtered,
-        dark_logo=dark_logo,
-        light_logo=light_logo
+        status_colors=status_colors
     )
 
     html_out = os.path.join(args.outdir, f"{args.sample}_report.html")
     with open(html_out, "w") as f:
         f.write(html_content)
 
-    print(f"[HTML] Reporte interactivo generado correctamente: {html_out}")
+    print(f"[HTML] Reporte MultiQC-like generado correctamente: {html_out}")

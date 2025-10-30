@@ -4,7 +4,40 @@ import os
 import csv
 import re
 import statistics
+import gzip
 from collections import defaultdict
+
+
+def open_text_auto(path, mode="rt"):
+    """Abre un archivo de texto (soporta gzip automáticamente)."""
+    if path.endswith(".gz"):
+        return gzip.open(path, mode, encoding="utf-8", errors="replace")
+    else:
+        return open(path, mode, encoding="utf-8", errors="replace")
+
+
+def get_read_stats(fastq_path, sample_reads=10000):
+    """
+    Calcula el número total de líneas y estima la longitud promedio de lectura.
+    Cada lectura ocupa 4 líneas en el FASTQ.
+    Retorna: (num_reads, avg_read_length)
+    """
+    try:
+        total_lines = 0
+        read_lengths = []
+        with open_text_auto(fastq_path) as f:
+            for i, line in enumerate(f):
+                total_lines += 1
+                # Solo las líneas 2 de cada bloque (secuencia)
+                if i % 4 == 1 and len(read_lengths) < sample_reads:
+                    read_lengths.append(len(line.strip()))
+
+        num_reads = total_lines // 4
+        avg_len = int(statistics.mean(read_lengths)) if read_lengths else 150
+        return num_reads, avg_len
+    except Exception as e:
+        print(f"[Report WARNING] No se pudo analizar {fastq_path}: {e}")
+        return 0, 150
 
 
 def generate_report(args):
@@ -33,8 +66,9 @@ def generate_report(args):
     genome_size = num_contigs = mean_len = longest = shortest = n50 = coverage = "FAIL"
 
     try:
+        # --- Leer el ensamblado (.fasta o .fasta.gz) ---
         contig_lengths = []
-        with open(assembly_fasta) as f:
+        with open_text_auto(assembly_fasta) as f:
             seq = ""
             for line in f:
                 if line.startswith(">"):
@@ -52,6 +86,7 @@ def generate_report(args):
         longest = max(contig_lengths)
         shortest = min(contig_lengths)
 
+        # Calcular N50
         sorted_lens = sorted(contig_lengths, reverse=True)
         csum = 0
         half = genome_size / 2
@@ -61,12 +96,17 @@ def generate_report(args):
                 n50 = l
                 break
 
+        # --- Calcular cobertura promedio ---
+        total_bases = 0
         if args.forward and os.path.exists(args.forward):
-            line_count = sum(1 for _ in open(args.forward))
-            total_fastq_bases = (line_count / 4) * 150 * 2
-            coverage = round(total_fastq_bases / genome_size, 1)
-        else:
-            coverage = "NA"
+            fwd_reads, fwd_len = get_read_stats(args.forward)
+            total_bases += fwd_reads * fwd_len
+
+        if args.reverse and os.path.exists(args.reverse):
+            rev_reads, rev_len = get_read_stats(args.reverse)
+            total_bases += rev_reads * rev_len
+
+        coverage = round(total_bases / genome_size, 1) if genome_size > 0 else "NA"
 
     except Exception as e:
         print(f"[Report WARNING] No se pudo calcular métricas de ensamblado: {e}")
