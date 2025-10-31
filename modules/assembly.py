@@ -21,7 +21,7 @@ class Assembly:
         if self.qc_forward and self.qc_reverse and self.args.long_reads:
             print(f"[Assembly] Running hybrid assembly (SPAdes) for {self.args.sample}...")
             cmd = [
-                "spades.py", "--careful", "-t", "12", "-m", "64",
+                "spades.py", "--careful", "-t", "8", "-m", "64",
                 "--pe1-1", self.qc_forward,
                 "--pe1-2", self.qc_reverse,
                 "--nanopore", self.args.long_reads,

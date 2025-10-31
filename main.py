@@ -44,7 +44,7 @@ def main():
     if args.install_db:
         base_dir = args.outdir if args.outdir else os.getcwd()
         ext_db = ExternalDB(base_dir)
-        bundle_url = "https://zenodo.org/api/records/17419889/files-archive"
+        bundle_url = "https://zenodo.org/api/records/17495305/files-archive"
         ext_db.install_all(bundle_url)
         print("[INFO] Database installation complete. Exiting.")
         return
