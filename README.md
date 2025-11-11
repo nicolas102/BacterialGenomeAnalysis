@@ -35,11 +35,6 @@ conda activate BGA_pipeline
 
 ```
 
-## 🧩🧩 Actualizacion de paquetes dentro del entorno
-```bash
- mamba update --all
-```
-
 ## 🗂️ Instalación de bases de datos
 
 Antes del primer análisis, instala las bases de datos necesarias:
