@@ -3,8 +3,9 @@
   <i> Combating Phage Genomes</i><br/><br/>
 </div>
 
+
 ***
-## 🧬 BacterialGenomeAnalysis (BGA)
+# 🧬 BacterialGenomeAnalysis (BGA)
 
 **BacterialGenomeAnalysis (BGA)** es un *pipeline automatizado para el análisis de genomas bacterianos*, que integra control de calidad, ensamblaje, anotación, análisis de resistoma y factores de virulencia, así como la asignación taxonómica mediante **FastANI**.
 
@@ -23,7 +24,6 @@
   - `.tsv` resumen tabular
   - `.html` interactivo con modo claro/oscuro
 
----
 
 ## 🧩 Instalación del entorno
 
@@ -35,8 +35,6 @@ cd BacterialGenomeAnalysis
 
 mamba env create -f environment.yml
 conda activate BGA_pipeline
-
-```
 
 ## 🗂️ Instalación de bases de datos
 
