@@ -23,7 +23,8 @@ def generate_html_reports(args, tsv_file, module_status):
         "Assembly Metrics": ["Genome Size", "Contigs", "Mean length", "Longest", "Shortest", "N50", "Coverage"],
         "Genome Quality (CheckM2)": ["Completeness", "Contamination"],
         "Taxonomic Assignment": ["Taxonomy", "ANI", "Species", "Clade"],
-        "Genome Annotation": ["CDS", "rRNA", "tRNA", "tmRNA", "repeat_Region"],
+        "Genome Annotation": ["CDSs", "pseudogenes", "hypotheticals", "rRNAs", "tRNAs", "tmRNAs", "ncRNAs", "repeat_Region", "CRISPR", "sORFs", "gaps", "oriCs", "oriVs", "oriTs"],
+        "Plasmid Analysis": ["Plasmid count", "Plasmid total size (bp)", "Plasmid mobility", "Plasmid replicons", "Plasmid relaxases", "Plasmid MPF types", "Any circular plasmid"],
         "Resistome Analysis": [k for k in row.keys() if any(x in k.lower() for x in ["resistance", "bla", "amr", "acquired", "mutation", "class"])],
         "Virulence Factors": [k for k in row.keys() if any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])],
     }

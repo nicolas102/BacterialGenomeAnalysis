@@ -61,6 +61,7 @@ def generate_report(args):
     bakta_txt = os.path.join(outdir, "annotation", f"{sample}.txt")
     amr_file = os.path.join(outdir, "resistome", f"{sample}_amrfinder.txt")
     vir_file = os.path.join(outdir, "virulome", f"{sample}_virulence_blast.tsv")
+    plasmid_report = os.path.join(outdir, "plasmids", "mob_recon", "contig_report.txt")
 
     # ==== 2️⃣ MÉTRICAS ENSAMBLADO ====
     genome_size = num_contigs = mean_len = longest = shortest = n50 = coverage = "FAIL"
@@ -117,7 +118,8 @@ def generate_report(args):
         with open(metrics_file) as f:
             reader = csv.DictReader(f, delimiter="\t")
             for row in reader:
-                if row.get("Bin Id") == sample:
+                sample_id = row.get("Name") or row.get("Bin Id")
+                if  sample_id == sample:
                     completeness = row.get("Completeness", "FAIL")
                     contamination = row.get("Contamination", "FAIL")
                     break
@@ -163,22 +165,104 @@ def generate_report(args):
         print(f"[Report WARNING] MLST/Kleborate error: {e}")
 
     # ==== 6️⃣ ANOTACIÓN (bakta .txt) ====
-    cds = rrna = trna = tmrna = repeat_region = "FAIL"
+    cds = pseudogenes = hypotheticals = "FAIL"
+    rrna = trna = tmrna = ncrna = repeat_region = "FAIL"
+    crispr = sorfs = gaps = oric = oriv = orit = "FAIL"
+
     try:
         with open(bakta_txt) as f:
             for line in f:
                 if line.startswith("CDSs:"):
-                    cds = line.strip().split(":")[1].strip()
+                    cds = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("pseudogenes:"):
+                    pseudogenes = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("hypotheticals:"):
+                    hypotheticals = line.strip().split(":", 1)[1].strip()
                 elif line.startswith("tRNAs:"):
-                    trna = line.strip().split(":")[1].strip()
+                    trna = line.strip().split(":", 1)[1].strip()
                 elif line.startswith("tmRNAs:"):
-                    tmrna = line.strip().split(":")[1].strip()
+                    tmrna = line.strip().split(":", 1)[1].strip()
                 elif line.startswith("rRNAs:"):
-                    rrna = line.strip().split(":")[1].strip()
+                    rrna = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("ncRNAs:"):
+                    ncrna = line.strip().split(":", 1)[1].strip()
                 elif line.startswith("ncRNA regions:"):
-                    repeat_region = line.strip().split(":")[1].strip()
+                    repeat_region = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("CRISPR arrays:"):
+                    crispr = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("sORFs:"):
+                    sorfs = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("gaps:"):
+                    gaps = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("oriCs:"):
+                    oric = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("oriVs:"):
+                    oriv = line.strip().split(":", 1)[1].strip()
+                elif line.startswith("oriTs:"):
+                    orit = line.strip().split(":", 1)[1].strip()
+
     except FileNotFoundError:
         print(f"[Report WARNING] No se encontró archivo bakta: {bakta_txt}")
+
+    # ==== 6️⃣.5️⃣ PLÁSMIDOS (MOB-suite) ====
+    plasmid_count = "FAIL"
+    plasmid_total_size = "FAIL"
+    plasmid_mobility = "FAIL"
+    plasmid_rep_types = "FAIL"
+    plasmid_relaxases = "FAIL"
+    plasmid_mpf_types = "FAIL"
+    plasmid_circular = "FAIL"
+
+    try:
+        if os.path.exists(plasmid_report):
+            plasmids = []
+            with open(plasmid_report) as f:
+                reader = csv.DictReader(f, delimiter="\t")
+                for row in reader:
+                    if row.get("molecule_type", "").lower() == "plasmid":
+                        plasmids.append(row)
+
+            if plasmids:
+                plasmid_count = len(plasmids)
+
+                sizes = [
+                    int(p["size"]) for p in plasmids
+                    if p.get("size", "").isdigit()
+                ]
+                plasmid_total_size = sum(sizes) if sizes else "NA"
+
+                def collect(field):
+                    values = set()
+                    for p in plasmids:
+                        v = p.get(field, "").strip()
+                        if v and v != "-":
+                            for x in v.split(","):
+                                values.add(x.strip())
+                    return ";".join(sorted(values)) if values else "NA"
+
+                plasmid_mobility = collect("predicted_mobility")
+                plasmid_rep_types = collect("rep_type(s)")
+                plasmid_relaxases = collect("relaxase_type(s)")
+                plasmid_mpf_types = collect("mpf_type")
+
+                circular = {
+                    p.get("circularity_status", "").lower()
+                    for p in plasmids
+                }
+                plasmid_circular = (
+                    "yes" if "circular" in circular else "no"
+                )
+            else:
+                plasmid_count = 0
+                plasmid_total_size = 0
+                plasmid_mobility = "NA"
+                plasmid_rep_types = "NA"
+                plasmid_relaxases = "NA"
+                plasmid_mpf_types = "NA"
+                plasmid_circular = "no"
+
+    except Exception as e:
+        print(f"[Report WARNING] Error leyendo MOB-suite: {e}")
 
     # ==== 7️⃣ RESISTOMA ====
     resistome_data = defaultdict(str)
@@ -228,7 +312,7 @@ def generate_report(args):
                         "clbG", "clbH", "clbI", "clbL", "clbM", "clbN", "clbO", "clbP", "clbQ",
                         "AbST", "Aerobactin", "iucA", "iucB", "iucC", "iucD", "iutA",
                         "SmST", "Salmochelin", "iroB", "iroC", "iroD", "iroN",
-                        "RmST", "RmpADCrmpA", "rmpA", "rmpD", "rmpC", "virulence_score"
+                        "RmST", "RmpADC", "rmpA", "rmpA2", "rmpD", "rmpC", "virulence_score"
                     ]:
                         virulence_data[col] = row.get(col, "FAIL")
                     break
@@ -261,7 +345,12 @@ def generate_report(args):
         "Longest", "Shortest", "N50", "Coverage", "Completeness", "Contamination",
         "Taxonomy", "ANI", "ST",
         *gene_headers,
-        "CDS", "rRNA", "tRNA", "tmRNA", "repeat_Region"
+        "CDSs", "pseudogenes", "hypotheticals",
+        "rRNAs", "tRNAs", "tmRNAs", "ncRNAs", "repeat_Region",
+        "CRISPR", "sORFs", "gaps",
+        "oriCs", "oriVs", "oriTs", "Plasmid count", "Plasmid total size (bp)",
+         "Plasmid mobility", "Plasmid replicons", "Plasmid relaxases", "Plasmid MPF types",
+         "Any circular plasmid"
     ]
 
     headers.extend(sorted(resistome_data.keys()))
@@ -274,7 +363,11 @@ def generate_report(args):
     row = [
         sample, file_used, module, genome_size, num_contigs, mean_len, longest, shortest,
         n50, coverage, completeness, contamination, tax_class, ani_estimate, st,
-        *genes, cds, rrna, trna, tmrna, repeat_region
+        *genes, cds, pseudogenes, hypotheticals,
+        rrna, trna, tmrna, ncrna, repeat_region,
+        crispr, sorfs, gaps,
+        oric, oriv, orit, plasmid_count, plasmid_total_size, plasmid_mobility,
+        plasmid_rep_types, plasmid_relaxases, plasmid_mpf_types, plasmid_circular
     ]
 
     for k in sorted(resistome_data.keys()):

@@ -18,15 +18,12 @@ def run_annotation(args):
     if not os.path.exists(assembly_fasta):
         raise FileNotFoundError(f"[Annotation] No se encontró el archivo ensamblado: {assembly_fasta}")
 
-    bakta_cmd = [
+    bakta_cmd = ["conda", "run", "-n", "bakta_env",
         "bakta",
         "--db", "data/db/bakta/db-light",
         "--threads", "6",
         "--output", annotation_dir,
         "--prefix", args.sample,
-        "--skip-crispr", "--skip-plot",
-        "--skip-cds",
-        "--skip-sorf",
         "--force", assembly_fasta
     ]
 

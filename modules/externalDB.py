@@ -61,29 +61,15 @@ class ExternalDB:
 
         print("[DB] VFDB y FastANI instalados desde el bundle de Zenodo.")
 
-    def install_checkm2(self):
-        """Descarga e instala la base de datos de CheckM2."""
-        print("[DB] Downloading and installing CheckM2 database ...")
-        subprocess.run([
-            "checkm2", "database", "--download",
-            "--path", self.checkm2_dir
-        ], check=True)
-
-        # Configurar variable de entorno para el resto del pipeline
-        os.environ["CHECKM2DB"] = self.checkm2_dir
-        print(f"[DB] CheckM2 database installed at {self.checkm2_dir}")
-        print(f"[DB] Environment variable CHECKM2DB set for this session.")
-
     def install_bakta(self):
-        """Instala la base de datos de Bakta, preparando AMRFinderPlus si es posible."""
+        """Instala la base de datos de Bakta (light), limpiando descargas corruptas."""
         print("[DB] Installing Bakta DB (light)...")
 
-        # Crear rutas base
         os.makedirs(self.bakta_dir, exist_ok=True)
         amr_db_path = os.path.join(self.bakta_dir, "amrfinderplus-db")
         os.makedirs(amr_db_path, exist_ok=True)
 
-        # Paso previo: intentar instalar la base de datos de AMRFinderPlus
+        # AMRFinderPlus
         print(f"[DB] Pre-instalando AMRFinderPlus database en: {amr_db_path}")
         try:
             subprocess.run([
@@ -93,19 +79,48 @@ class ExternalDB:
             ], check=True)
             print("[DB] AMRFinderPlus database instalada correctamente.")
         except subprocess.CalledProcessError:
-            print("[DB] WARNING: No se pudo actualizar AMRFinderPlus (probablemente por entorno macOS). Continuando...")
+            print("[DB] WARNING: No se pudo actualizar AMRFinderPlus. Continuando...")
 
-        # Intentar descargar Bakta DB
+        # 🔥 LIMPIEZA
+        for fname in os.listdir(self.bakta_dir):
+            if fname.startswith("db-light"):
+                path = os.path.join(self.bakta_dir, fname)
+                print(f"[DB] Removing corrupted Bakta DB artifact: {path}")
+                if os.path.isdir(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
+
+        # Bakta DB
         print("[DB] Descargando base de datos de Bakta (light)...")
         try:
             subprocess.run([
+                "conda", "run", "-n", "bakta_env",
                 "bakta_db", "download",
                 "--output", self.bakta_dir,
                 "--type", "light"
             ], check=True)
             print("[DB] Bakta database instalada exitosamente.")
         except subprocess.CalledProcessError:
-            print("[DB] WARNING: bakta_db terminó con errores (probablemente por AMRFinderPlus). Continuando...")
+            print("[DB] WARNING: Bakta DB no pudo descargarse (Zenodo). Reintentar más tarde.")
+
+    def install_checkm2(self):
+        """Descarga e instala la base de datos de CheckM2."""
+        print("[DB] Downloading and installing CheckM2 database ...")
+
+        try:
+            subprocess.run([
+                "checkm2", "database", "--download",
+                "--path", self.checkm2_dir
+            ], check=True)
+
+            os.environ["CHECKM2DB"] = self.checkm2_dir
+            print(f"[DB] CheckM2 database installed at {self.checkm2_dir}")
+            print("[DB] CHECKM2DB set for this session.")
+
+        except subprocess.CalledProcessError:
+            print("[DB] WARNING: CheckM2 DB could not be downloaded (Zenodo issue).")
+            print("[DB] You can retry later with: checkm2 database --download --path <dir>")
 
     def install_all(self, bundle_url):
         """Instala todas las bases externas necesarias para el pipeline."""

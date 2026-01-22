@@ -15,6 +15,7 @@ from modules.virulence import run_virulence
 from modules.externalDB import ExternalDB
 from modules.report import generate_report
 from modules.html_report import generate_html_reports
+from modules.plasmid import run_plasmid_analysis
 
 
 def main():
@@ -114,6 +115,11 @@ def main():
     run_virulence(args)
 
     # ----------------------------
+    # Plasmid analysis (MOB-suite)
+    # ----------------------------
+    plasmid_results = run_plasmid_analysis(args, assembly_fasta, log_file_path)
+
+    # ----------------------------
     # Reporte final (TSV + HTML)
     # ----------------------------
     print("[INFO] Generating summary reports (TSV and HTML)...")
@@ -179,7 +185,16 @@ def main():
     else:
         module_status["Virulence Factors"] = "skipped"
 
-    # 7. Sample overview
+    # 7. Plasmid Analysis
+    plasmid_dir = os.path.join(args.outdir, "plasmids")
+    if plasmid_results:
+        module_status["Plasmid Analysis"] = "ok"
+    elif os.path.exists(plasmid_dir):
+        module_status["Plasmid Analysis"] = "failed"
+    else:
+        module_status["Plasmid Analysis"] = "skipped"
+
+    # 8. Sample overview
     module_status["Sample Overview"] = "ok"
 
     # Generar el TSV

@@ -24,7 +24,7 @@
   - `.html` interactivo con modo claro/oscuro
 
 
-## 🧩 Instalación del entorno
+## 🧩 Instalación manual
 
 Primero, clona el repositorio y crea el entorno con **mamba** o **conda**:
 
@@ -34,8 +34,23 @@ cd BacterialGenomeAnalysis
 
 mamba env create -f environment.yml
 conda activate BGA_pipeline
+mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.11.4 diamond=2.1.18
+mamba create -n mlst_env -c conda-forge -c bioconda mlst
+mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
 
 ```
+
+### Instalación rápida
+
+Requisitos:
+- Conda o Mambaforge instalado
+
+```bash
+git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
+cd BacterialGenomeAnalysis
+python install.py
+```
+
 ## 🗂️ Instalación de bases de datos
 
 Antes del primer análisis, instala las bases de datos necesarias:
@@ -53,6 +68,8 @@ Bakta (anotación)
 FastANI (taxonomía)
 
 Nota: Automaticamente quedaran guardados en la ruta ``` data/db ```, en el path del pipeline
+
+Nota 2: “External databases were downloaded once and cached locally due to instability of remote Zenodo connections during automated pipeline execution.”
 
 ## 🔬 Ejecución del pipeline
 🔹 Lecturas cortas (Illumina)

@@ -7,26 +7,20 @@ dependencies:
   - python=3.12
   - jinja2
   - pip
-  - trimmomatic
-  - spades
-  - flye
   - gsl
-  - fastqc
-  - trnascan-se
-  - aragorn
-  - #piler-cr
-  - #circos
-  - pyrodigal
-  - checkm2
-  - fastani
-  - kleborate
-  - ncbi-amrfinderplus
-  - blast
-  - mlst
-  - bbmap
+  - mash=2.3
+  - trimmomatic=0.40
+  - spades=4.2.0
+  - flye=2.9.6
+  - fastqc=0.12.1
+  - checkm2=1.1.0
+  - fastani=1.34
+  - kleborate=3.1.3
+  - ncbi-amrfinderplus=4.2.5
+  - blast=2.17.0
+  - bbmap=39.37
+  - mash=2.3
   - ete3
-  - mash
   - pip:
       - -r requirements.txt
-      - bakta
       - -e .

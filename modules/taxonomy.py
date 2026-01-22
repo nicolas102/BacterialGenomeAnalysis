@@ -77,7 +77,7 @@ class Taxonomy:
             mlst_output = os.path.join(taxonomy_dir, "mlst_results.txt")
             mlst_summary = os.path.join(taxonomy_dir, "mlst_summary.tsv")
 
-            cmd_mlst = ["mlst", assembly_file]
+            cmd_mlst = ["conda", "run", "-n", "mlst_env", "mlst", assembly_file]
 
             with open(log_file_path, "a") as log_file:
                 log_file.write(f"\n[MLST] Running command: {' '.join(cmd_mlst)}\n")
