@@ -31,7 +31,8 @@ def run_plasmid_analysis(args, assembly_fasta, log_file):
         f"conda run -n mob_suite_env "
         f"mob_recon "
         f"--infile {assembly_fasta} "
-        f"--outdir {recon_dir}"
+        f"--outdir {recon_dir} "
+        f"--force"
     )
 
     try:
