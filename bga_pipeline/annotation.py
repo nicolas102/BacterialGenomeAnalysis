@@ -1,0 +1,38 @@
+# modules/annotation.py
+
+import os
+import subprocess
+from .utils import DATA_DB
+
+def run_annotation(args):
+    """
+    Ejecuta Bakta para la anotación del genoma ensamblado.
+    """
+    # 🔧 Ruta corregida (ya no duplica la carpeta del sample)
+    annotation_dir = os.path.join(args.outdir, "annotation")
+    os.makedirs(annotation_dir, exist_ok=True)
+
+    # Ensamblado estandarizado (sin sufijo _scaffolds)
+    assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
+    log_file = os.path.join(annotation_dir, "bakta.log")
+
+    bakta_db = os.path.join(DATA_DB, "bakta", "db-light")
+
+    if not os.path.exists(assembly_fasta):
+        raise FileNotFoundError(f"[Annotation] No se encontró el archivo ensamblado: {assembly_fasta}")
+
+    bakta_cmd = ["conda", "run", "-n", "bakta_env",
+        "bakta",
+        "--db", bakta_db,
+        "--threads", "6",
+        "--output", annotation_dir,
+        "--prefix", args.sample,
+        "--force", assembly_fasta
+    ]
+
+    print(f"[Annotation] Running Bakta for {args.sample}...")
+    with open(log_file, "a") as log:
+        subprocess.run(bakta_cmd, check=True, stdout=log, stderr=log)
+
+    print(f"[Annotation] Bakta finalizó. Resultados en: {annotation_dir}")
+    return annotation_dir
