@@ -27,15 +27,15 @@ def main():
     print(f"✔ Usando gestor de entornos: {manager}")
 
     # 2️⃣ Crear entorno principal del pipeline
-    print("\n📦 Creando entorno principal BGA_pipeline...")
+    print("\n📦 Creando entorno principal BGA...")
     run(f"{manager} env create -f environment.yml")
 
     # 3️⃣ Entorno Bakta (versión fijada + Diamond downgrade)
-    print("\n🧬 Creando entorno bakta_env (bakta 1.11.4 + diamond 2.1.18)...")
+    print("\n🧬 Creando entorno bakta_env (bakta 1.11.4 + pyhmmer 0.11.4)...")
     run(
         f"{manager} create -y -n bakta_env "
         "-c conda-forge -c bioconda "
-        "bakta=1.11.4 diamond=2.1.18"
+        "bakta=1.11.4 pyhmmer=0.11.4"
     )
 
     # 4️⃣ Entorno MLST
@@ -57,7 +57,7 @@ def main():
     # 6️⃣ Mensaje final claro para el usuario
     print("\n✅ Instalación completada con éxito\n")
     print("👉 Para comenzar:")
-    print("   conda activate BGA_pipeline\n")
+    print("   conda activate BGA\n")
     print("👉 Bakta se ejecuta desde:")
     print("   conda activate bakta_env\n")
     print("👉 MLST:")

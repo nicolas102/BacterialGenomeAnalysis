@@ -1,8 +1,0 @@
-README.md
-setup.py
-modules/bga_pipeline.egg-info/PKG-INFO
-modules/bga_pipeline.egg-info/SOURCES.txt
-modules/bga_pipeline.egg-info/dependency_links.txt
-modules/bga_pipeline.egg-info/entry_points.txt
-modules/bga_pipeline.egg-info/requires.txt
-modules/bga_pipeline.egg-info/top_level.txt

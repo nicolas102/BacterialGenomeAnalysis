@@ -34,7 +34,7 @@ cd BacterialGenomeAnalysis
 
 mamba env create -f environment.yml
 conda activate BGA_pipeline
-mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.11.4 diamond=2.1.18
+mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.11.4 pyhmmer=0.11.4
 mamba create -n mlst_env -c conda-forge -c bioconda mlst
 mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
 
@@ -49,6 +49,17 @@ Requisitos:
 git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
 cd BacterialGenomeAnalysis
 python install.py
+```
+
+```bash
+git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
+cd BacterialGenomeAnalysis
+
+python install.py
+conda activate BGA
+pip install -e .
+
+bga --help
 ```
 
 ## 🗂️ Instalación de bases de datos
@@ -136,6 +147,9 @@ Reportes interactivos en modo claro u oscuro 🌗
 Si deseas eliminar completamente el entorno:
 ```bash
 conda remove --name BGA_pipeline --all
+conda remove --name bakta_env --all
+conda remove --name mlst_env --all
+conda remove --name mob_suite_env --all
 ```
 
 ### 👨‍💻 Créditos

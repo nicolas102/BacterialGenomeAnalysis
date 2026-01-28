@@ -1,6 +1,0 @@
-Metadata-Version: 2.4
-Name: bga_pipeline
-Version: 0.1.0
-Requires-Dist: biopython
-Requires-Dist: requests
-Dynamic: requires-dist

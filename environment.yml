@@ -1,4 +1,4 @@
-name: BGA_pipeline
+name: BGA
 channels:
   - conda-forge
   - bioconda
