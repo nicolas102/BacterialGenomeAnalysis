@@ -2,7 +2,7 @@
 import argparse
 import os
 import sys
-import shutil  # 👈 para copiar el genoma ensamblado
+import shutil
 
 # Importar los módulos reales
 from .qc import QualityControl
@@ -33,8 +33,17 @@ def main():
     # Flags de entrada
     parser.add_argument("--forward", help="Illumina forward reads (R1)")
     parser.add_argument("--reverse", help="Illumina reverse reads (R2)")
-    parser.add_argument("--long_reads", help="Long reads file (ONT or PacBio)")
+    parser.add_argument("--nanopore", help="Nanopore long reads (ONT)")
+    parser.add_argument("--pacbio", help="PacBio long reads")
     parser.add_argument("--genome", help="Assembled genome in FASTA format (skip QC and Assembly)")
+
+    # Opcionales
+    parser.add_argument("--skip_annotation", action="store_true",
+                        help="Skip genome annotation output (Bakta)")
+
+    parser.add_argument("--skip_plasmid", action="store_true",
+                        help="Skip plasmid analysis (MOB-suite)")
+
 
     args = parser.parse_args()
 
@@ -44,7 +53,7 @@ def main():
     if args.install_db:
         base_dir = args.outdir if args.outdir else os.getcwd()
         ext_db = ExternalDB(base_dir)
-        bundle_url = "https://zenodo.org/api/records/17495305/files-archive"
+        bundle_url = "https://zenodo.org/api/records/18444077/files-archive"
         ext_db.install_all(bundle_url)
         print("[INFO] Database installation complete. Exiting.")
         return
@@ -57,12 +66,21 @@ def main():
               "Si quieres instalar las bases de datos, usa: bga_pipeline --install_db --outdir <carpeta>")
         sys.exit(1)
 
+    if args.nanopore and args.pacbio:
+        print("Error: --nanopore y --pacbio son mutuamente excluyentes.")
+        sys.exit(1)
+
     os.makedirs(args.outdir, exist_ok=True)
     log_file_path = os.path.join(args.outdir, f"{args.sample}_pipeline.log")
 
     # ----------------------------
     # Selección de modo de ejecución
     # ----------------------------
+    long_reads = args.nanopore or args.pacbio
+    long_reads_type = "nanopore" if args.nanopore else "pacbio" if args.pacbio else None
+    args.long_reads = long_reads
+    args.long_reads_type = long_reads_type
+
     if args.genome:
         # Caso 4: genoma ensamblado → crear carpeta assembly y copiar archivo
         assembly_dir = os.path.join(args.outdir, "assembly")
@@ -73,31 +91,43 @@ def main():
         assembly_fasta = target_fasta
         print(f"[INFO] Using pre-assembled genome. Copied to: {assembly_fasta}")
 
-    elif args.forward and args.reverse and not args.long_reads:
+    elif args.forward and args.reverse and not long_reads:
         qc_runner = QualityControl(args)
         qc_forward, qc_reverse = qc_runner.run(log_file_path)
         assembly_runner = Assembly(args, qc_forward, qc_reverse)
         assembly_fasta = assembly_runner.run(log_file_path)
 
-    elif args.forward and args.reverse and args.long_reads:
+    elif args.forward and args.reverse and long_reads:
         qc_runner = QualityControl(args)
         qc_forward, qc_reverse = qc_runner.run(log_file_path)
-        assembly_runner = Assembly(args, qc_forward, qc_reverse)
+        assembly_runner = Assembly(
+            args,
+            qc_forward,
+            qc_reverse,
+            long_reads_type=long_reads_type
+        )
         assembly_fasta = assembly_runner.run(log_file_path)
 
-    elif args.long_reads and not args.forward and not args.reverse:
+    elif long_reads and not args.forward and not args.reverse:
         qc_runner = QualityControl(args)
         qc_runner.run(log_file_path)
-        assembly_runner = Assembly(args)
+        assembly_runner = Assembly(
+            args,
+            long_reads_type=long_reads_type
+        )
         assembly_fasta = assembly_runner.run(log_file_path)
 
     else:
-        print("Error: combinación de entradas inválida.\n"
-              "Use uno de:\n"
-              "  --forward R1 --reverse R2               (short reads)\n"
-              "  --long_reads LONG                       (long reads)\n"
-              "  --forward R1 --reverse R2 --long_reads L (hybrid)\n"
-              "  --genome FASTA                          (assembled genome)")
+        print(
+            "Error: combinación de entradas inválida.\n"
+            "Use uno de:\n"
+            "  --forward R1 --reverse R2                    (short reads)\n"
+            "  --nanopore ONT-file                       (Nanopore long reads)\n"
+            "  --pacbio PacBio-file                          (PacBio long reads)\n"
+            "  --forward R1 --reverse R2 --nanopore ONT-file    (hybrid ONT)\n"
+            "  --forward R1 --reverse R2 --pacbio PacBio-file       (hybrid PacBio)\n"
+            "  --genome FASTA                              (assembled genome)\n"
+        )
         sys.exit(1)
 
     # ----------------------------
@@ -109,14 +139,23 @@ def main():
     taxonomy_runner = Taxonomy()
     taxonomy_runner.run_fastani(args, log_file_path)
 
-    run_annotation(args)
+    annotation_dir = None
+    if not args.skip_annotation:
+        annotation_dir = run_annotation(args)
+    else:
+        print("[Annotation] Module skipped by user (--skip_annotation)")
+
     run_resistome(args)
     run_virulence(args)
 
     # ----------------------------
     # Plasmid analysis (MOB-suite)
     # ----------------------------
-    plasmid_results = run_plasmid_analysis(args, assembly_fasta, log_file_path)
+    plasmid_results = None
+    if not args.skip_plasmid:
+        plasmid_results = run_plasmid_analysis(args, assembly_fasta, log_file_path)
+    else:
+        print("[Plasmid] Analysis skipped by user (--skip_plasmid)")
 
     # ----------------------------
     # Reporte final (TSV + HTML)
@@ -186,7 +225,9 @@ def main():
 
     # 7. Plasmid Analysis
     plasmid_dir = os.path.join(args.outdir, "plasmids")
-    if plasmid_results:
+    if args.skip_plasmid:
+        module_status["Plasmid Analysis"] = "skipped"
+    elif plasmid_results:
         module_status["Plasmid Analysis"] = "ok"
     elif os.path.exists(plasmid_dir):
         module_status["Plasmid Analysis"] = "failed"

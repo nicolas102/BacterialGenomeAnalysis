@@ -3,6 +3,31 @@
 import os
 import subprocess
 
+def get_latest_amrfinder_db(base_path):
+    """
+    Retorna la ruta a la base de datos AMRFinderPlus más reciente
+    cuyo nombre inicie por '20'.
+    """
+    if not os.path.exists(base_path):
+        raise FileNotFoundError(
+            f"[Resistome] Directorio de bases AMRFinder no encontrado: {base_path}"
+        )
+
+    candidates = [
+        d for d in os.listdir(base_path)
+        if d.startswith("20") and os.path.isdir(os.path.join(base_path, d))
+    ]
+
+    if not candidates:
+        raise FileNotFoundError(
+            f"[Resistome] No se encontraron bases AMRFinder válidas en: {base_path}"
+        )
+
+    # Orden lexicográfico funciona porque el formato es YYYY-MM-DD.X
+    latest_db = sorted(candidates)[-1]
+
+    return os.path.join(base_path, latest_db)
+
 def run_resistome(args):
     """
     Ejecuta el análisis del resistoma dependiendo del género tomado desde --species:
@@ -13,8 +38,9 @@ def run_resistome(args):
 
     # === Definir rutas ===
     assembly_file = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
-    annotation_dir = os.path.join(args.outdir, "annotation")
-    nucleotide_fna = os.path.join(annotation_dir, f"{args.sample}.fna")
+
+    annotation_fna = os.path.join(args.outdir, "annotation", f"{args.sample}.fna")
+    use_annotation = os.path.exists(annotation_fna)
 
     resistome_dir = os.path.join(args.outdir, "resistome")
     os.makedirs(resistome_dir, exist_ok=True)
@@ -25,11 +51,10 @@ def run_resistome(args):
     # === Verificar existencia de ensamblado y anotación ===
     if not os.path.exists(assembly_file):
         raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_file}")
-    if not os.path.exists(nucleotide_fna):
-        raise FileNotFoundError(f"[Resistome] No se encontró el archivo de nucleótidos (.fna): {nucleotide_fna}")
 
     # === Definir ruta de base de datos AMRFinderPlus ===
-    amr_db_path = os.path.join("data", "db", "bakta", "amrfinderplus-db", "2025-07-16.1")
+    amr_db_root = os.path.join("data", "db", "bakta", "amrfinderplus-db")
+    amr_db_path = get_latest_amrfinder_db(amr_db_root)
 
     # === Extraer género ===
     genus = args.species.split()[0].lower() if args.species else "generic"
@@ -61,13 +86,15 @@ def run_resistome(args):
 
             cmd = [
                 "amrfinder",
-                "-n", nucleotide_fna,
+                "-n", assembly_file,
                 "-O", "Pseudomonas_aeruginosa",
-                "-a", "bakta",
                 "-o", output_file,
                 "--threads", "8",
                 "-d", amr_db_path
             ]
+
+            if use_annotation:
+                cmd.extend(["-a", "bakta"])
 
         else:
             print(f"[Resistome] Ejecutando AMRFinderPlus (generic mode) para {args.sample}...")
@@ -76,12 +103,14 @@ def run_resistome(args):
 
             cmd = [
                 "amrfinder",
-                "-n", nucleotide_fna,
-                "-a", "bakta",
+                "-n", assembly_file,
                 "-o", output_file,
                 "--threads", "8",
                 "-d", amr_db_path
             ]
+
+            if use_annotation:
+                cmd.extend(["-a", "bakta"])
 
         # === Ejecutar comando y registrar logs ===
         log.write(f"\n[Resistome] Running command: {' '.join(cmd)}\n")

@@ -17,30 +17,203 @@ def generate_html_reports(args, tsv_file, module_status):
     # ✅ Obtener el Input File desde la columna 'File' del TSV
     input_file_tsv = row.get("File", args.genome)
 
+    # ===============================
+    # MOB-typer (Plasmid context)
+    # ===============================
+    mob_context = {
+        "Mash nearest neighbor": "NA",
+        "Mash distance": "NA",
+        "MOB primary clusters": "NA",
+        "Predicted host range": "NA",
+        "Associated PMIDs": "NA"
+    }
+
+    mobtyper_file = os.path.join(args.outdir, "plasmids", "mob_recon", "mobtyper_results.txt")
+
+    if os.path.exists(mobtyper_file):
+        try:
+            df_mob = pd.read_csv(mobtyper_file, sep="\t")
+
+            # Filtrar entradas válidas
+            df_mob = df_mob[df_mob["primary_cluster_id"].notna()]
+            df_mob = df_mob[df_mob["primary_cluster_id"] != "-"]
+
+            if not df_mob.empty:
+                # 1️⃣ MOB primary clusters
+                mob_context["MOB primary clusters"] = "; ".join(
+                    sorted(df_mob["primary_cluster_id"].unique())
+                )
+
+                # 2️⃣ Mash nearest neighbor
+                nn = df_mob["mash_nearest_neighbor"].dropna()
+                nn = nn[nn != "-"]
+                if not nn.empty:
+                    mob_context["Mash nearest neighbor"] = "; ".join(sorted(nn.unique()))
+
+                # 3️⃣ Mash distance (mínima)
+                dist = pd.to_numeric(
+                    df_mob["mash_neighbor_distance"], errors="coerce"
+                ).dropna()
+                if not dist.empty:
+                    mob_context["Mash distance"] = f"{dist.min():.4f}"
+
+                # 4️⃣ Predicted host range
+                host = df_mob["predicted_host_range_overall_name"].dropna()
+                host = host[host != "-"]
+                if not host.empty:
+                    mob_context["Predicted host range"] = "; ".join(sorted(host.unique()))
+
+                # 5️⃣ Associated PMIDs
+                pmids = set()
+                for x in df_mob["associated_pmid(s)"].dropna():
+                    if x != "-":
+                        for p in str(x).split(","):
+                            pmids.add(p.strip())
+                if pmids:
+                    mob_context["Associated PMIDs"] = "; ".join(sorted(pmids))
+
+        except Exception as e:
+            print(f"[HTML WARNING] Error parsing mobtyper_results.txt: {e}")
+
+    row.update(mob_context)
+
+    # =========================================
+    # Inferencia coherente del estado de módulos
+    # =========================================
+
+    def infer_module_status(row, evidence_fields):
+        """
+        Determina el estado real del módulo a partir de sus resultados.
+        """
+        values = [
+            row.get(f)
+            for f in evidence_fields
+            if f in row
+        ]
+
+        if not values:
+            return "skipped"
+
+        valid = [
+            v for v in values
+            if v not in ["NA", "FAIL", None, "", 0, "0"]
+        ]
+
+        if not valid:
+            return "warning"
+
+        return "ok"
+
+    # Evidencias mínimas por módulo (contrato biológico)
+    MODULE_EVIDENCE = {
+        "Assembly Metrics": [
+            "Genome Size", "Contigs", "N50"
+        ],
+        "Genome Quality (CheckM2)": [
+            "Completeness", "Contamination"
+        ],
+        "Taxonomic Assignment": [
+            "Taxonomy", "ANI"
+        ],
+        "Genome Annotation": [
+            "CDSs", "rRNAs", "tRNAs"
+        ],
+        "Plasmid Analysis": [
+            "Plasmid count",
+            "MOB primary clusters",
+            "Plasmid mobility"
+        ],
+        "Resistome Analysis": [
+            k for k in row.keys()
+            if any(x in k.lower() for x in ["resistance", "bla", "amr"])
+        ],
+        "Virulence Factors": [
+            k for k in row.keys()
+            if k.lower().startswith("virulence_")
+        ]
+    }
+
+    # Recalcular estados de TODOS los módulos de forma homogénea
+    module_status = {}
+
+    for module, fields in MODULE_EVIDENCE.items():
+        module_status[module] = infer_module_status(row, fields)
+
+    # ===============================
+    # MLST fields (dinámicos)
+    # ===============================
+
+    mlst_gene_fields = [
+        k for k in row.keys()
+        if k.lower() in [
+            "gapa", "infb", "mdh", "pgi", "phoe", "rpob", "tonb"
+        ] or k.lower().startswith("gene")
+    ]
+
+    if mlst_gene_fields:
+        row["MLST profile"] = "-".join(str(row[g]) for g in mlst_gene_fields if row.get(g) not in ["NA", None, ""])
+
     # Secciones del reporte
     sections = {
         "Sample Overview": ["Sample", "Input File", "Species mode", "Module Status"],
         "Assembly Metrics": ["Genome Size", "Contigs", "Mean length", "Longest", "Shortest", "N50", "Coverage"],
         "Genome Quality (CheckM2)": ["Completeness", "Contamination"],
-        "Taxonomic Assignment": ["Taxonomy", "ANI", "Species", "Clade"],
+        "Taxonomic Assignment": ["Taxonomy", "ANI", "ST", "MLST profile", *mlst_gene_fields],
         "Genome Annotation": ["CDSs", "pseudogenes", "hypotheticals", "rRNAs", "tRNAs", "tmRNAs", "ncRNAs", "repeat_Region", "CRISPR", "sORFs", "gaps", "oriCs", "oriVs", "oriTs"],
-        "Plasmid Analysis": ["Plasmid count", "Plasmid total size (bp)", "Plasmid mobility", "Plasmid replicons", "Plasmid relaxases", "Plasmid MPF types", "Any circular plasmid"],
+        "Plasmid Analysis": ["Plasmid count", "Plasmid total size (bp)", "Plasmid mobility", "Plasmid replicons", "Plasmid relaxases", "Plasmid MPF types", "Any circular plasmid", "Mash nearest neighbor", "Mash distance", "MOB primary clusters", "Predicted host range", "Associated PMIDs"],
         "Resistome Analysis": [k for k in row.keys() if any(x in k.lower() for x in ["resistance", "bla", "amr", "acquired", "mutation", "class"])],
         "Virulence Factors": [k for k in row.keys() if any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])],
     }
 
+    if args.skip_plasmid:
+        sections["Plasmid Analysis"] = []
+
+    if args.skip_annotation:
+        sections["Genome Annotation"] = []
+
     for k in sections:
         sections[k] = [x for x in sections[k] if x in row or x in ["Sample", "Input File", "Species mode", "Module Status"]]
 
+    module_status["Genome Annotation"] = (
+        "skipped" if args.skip_annotation else module_status.get("Genome Annotation", "warning")
+    )
+
+    module_status["Plasmid Analysis"] = (
+        "skipped" if args.skip_plasmid else module_status.get("Plasmid Analysis", "warning")
+    )
+
     # Eliminar "Sample Overview" del estado de módulos
-    module_status_filtered = {m: s for m, s in module_status.items() if m.lower() != "sample overview"}
+    module_status_filtered = module_status
 
     # 🔹 Colores de estado
     status_colors = {
         "ok": "limegreen",
         "warning": "orange",
-        "fail": "red"
+        "skipped": "gray"
     }
+
+    is_klebsiella = args.species and args.species.lower() == "klebsiella"
+
+    # =========================================
+    # Virulence table by category (Non-Klebsiella)
+    # =========================================
+    virulence_by_category = []
+
+    if not is_klebsiella:
+        for k, v in row.items():
+            if k.startswith("Virulence_") and not k.endswith("_count"):
+                category = k.replace("Virulence_", "")
+                count_key = f"{k}_count"
+
+                genes = v if v not in ["NA", "", None] else "—"
+                count = row.get(count_key, 0)
+
+                if count not in ["NA", 0, "0", None]:
+                    virulence_by_category.append({
+                        "category": category,
+                        "count": count,
+                        "genes": genes
+                    })
 
     # Plantilla HTML actualizada
     html_template = Template("""
@@ -252,7 +425,30 @@ def generate_html_reports(args, tsv_file, module_status):
               {% endfor %}
             </tbody>
           </table>
-
+              {% elif section == "Virulence Factors" and not is_klebsiella %}
+      {% if virulence_by_category %}
+        <table class="display">
+          <thead>
+            <tr>
+              <th>Virulence category</th>
+              <th>Matches</th>
+              <th>Related genes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in virulence_by_category %}
+              <tr>
+                <td>{{ v.category }}</td>
+                <td>{{ v.count }}</td>
+                <td style="word-break: break-word;">{{ v.genes }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p><em>No virulence factors detected.</em></p>
+      {% endif %}
+  
         {% elif fields %}
           <table id="{{ section|replace(' ', '_') }}_table" class="display">
             <thead><tr><th>Field</th><th>Value</th></tr></thead>
@@ -262,10 +458,17 @@ def generate_html_reports(args, tsv_file, module_status):
               {% endfor %}
             </tbody>
           </table>
+        
         {% else %}
-          <p><em>No data available for this section</em></p>
+          {% if section == "Genome Annotation" and module_status_filtered["Genome Annotation"] == "skipped" %}
+            <p><em>This analysis was skipped by the user (--skip_annotation).</em></p>
+          {% elif section == "Plasmid Analysis" and module_status_filtered["Plasmid Analysis"] == "skipped" %}
+            <p><em>This analysis was skipped by the user (--skip_plasmid).</em></p>
+          {% else %}
+            <p><em>No data available for this section.</em></p>
+          {% endif %}
         {% endif %}
-      </div>
+     </div>
     {% endfor %}
   </div>
 
@@ -311,7 +514,9 @@ def generate_html_reports(args, tsv_file, module_status):
         row=row,
         sections=sections,
         module_status_filtered=module_status_filtered,
-        status_colors=status_colors
+        status_colors=status_colors,
+        virulence_by_category=virulence_by_category,
+        is_klebsiella=is_klebsiella,
     )
 
     html_out = os.path.join(args.outdir, f"{args.sample}_report.html")

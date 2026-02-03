@@ -39,19 +39,28 @@ class ExternalDB:
         with zipfile.ZipFile(bundle_zip, "r") as zip_ref:
             zip_ref.extractall(self.base_dir)
 
-        # --- Procesar VFDB ---
-        vfdb_path = os.path.join(self.base_dir, "VFDB.fasta")
-        if os.path.exists(vfdb_path):
-            final_vfdb = os.path.join(self.virulence_dir, "vfdb_core.fasta")
-            shutil.move(vfdb_path, final_vfdb)
+        # --- Procesar VFDB FASTA ---
+        vfdb_fasta = os.path.join(self.base_dir, "VFDB.fas")
+        if os.path.exists(vfdb_fasta):
+            final_fasta = os.path.join(self.virulence_dir, "vfdb_core.fasta")
+            shutil.move(vfdb_fasta, final_fasta)
 
             print("[DB] Formatting VFDB with makeblastdb ...")
             subprocess.run([
                 "makeblastdb",
-                "-in", final_vfdb,
+                "-in", final_fasta,
                 "-dbtype", "nucl",
                 "-out", os.path.join(self.virulence_dir, "vfdb_core")
             ], check=True)
+
+        # --- Procesar VFDB METADATA ---
+        vfdb_meta = os.path.join(self.base_dir, "vfdb_metadata.tsv")
+        if os.path.exists(vfdb_meta):
+            shutil.move(
+                vfdb_meta,
+                os.path.join(self.virulence_dir, "vfdb_metadata.tsv")
+            )
+            print("[DB] VFDB metadata table installed.")
 
         # --- Procesar FastANI ---
         fastani_tar = os.path.join(self.base_dir, "fastani_ref.tar.gz")

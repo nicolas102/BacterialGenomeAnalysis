@@ -3,7 +3,6 @@
 import os
 import subprocess
 
-
 def run(cmd, log_file=None):
     print(f"[Plasmid] {cmd}")
     with open(log_file, "a") if log_file else open(os.devnull, "w") as log:
@@ -15,11 +14,11 @@ def run(cmd, log_file=None):
             check=True
         )
 
-
 def run_plasmid_analysis(args, assembly_fasta, log_file):
     """
     Identificación y reconstrucción de plásmidos usando MOB-suite (mob_recon)
     """
+    print("[Plasmid] Plasmid analysis enabled.")
 
     outdir = os.path.join(args.outdir, "plasmids")
     recon_dir = os.path.join(outdir, "mob_recon")
@@ -42,16 +41,21 @@ def run_plasmid_analysis(args, assembly_fasta, log_file):
         return None
 
     # Resultados esperados
-    plasmid_fasta = os.path.join(recon_dir, "plasmids.fasta")
-    mobtyper_results = os.path.join(recon_dir, "mobtyper_results.tsv")
+    plasmid_fastas = sorted([
+        os.path.join(recon_dir, f)
+        for f in os.listdir(recon_dir)
+        if f.startswith("plasmid_") and f.endswith(".fasta")
+    ])
 
-    if not os.path.exists(plasmid_fasta):
-        print("[Plasmid] No plasmids reconstructed.")
-        return None
+    if not plasmid_fastas:
+        print("[Plasmid] No plasmids reconstructed (none detected).")
+        return {}
 
-    print("[Plasmid] Plasmid reconstruction completed.")
+    print(f"[Plasmid] {len(plasmid_fastas)} plasmid(s) reconstructed.")
 
     return {
-        "plasmid_fasta": plasmid_fasta,
-        "mobtyper_results": mobtyper_results
+        "plasmid_fastas": plasmid_fastas,
+        "contig_report": os.path.join(recon_dir, "contig_report.txt"),
+        "mobtyper_results": os.path.join(recon_dir, "mobtyper_results.txt"),
+        "chromosome_fasta": os.path.join(recon_dir, "chromosome.fasta")
     }

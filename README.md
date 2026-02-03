@@ -146,7 +146,7 @@ Reportes interactivos en modo claro u oscuro 🌗
 
 Si deseas eliminar completamente el entorno:
 ```bash
-conda remove --name BGA_pipeline --all
+conda remove --name BGA --all
 conda remove --name bakta_env --all
 conda remove --name mlst_env --all
 conda remove --name mob_suite_env --all
