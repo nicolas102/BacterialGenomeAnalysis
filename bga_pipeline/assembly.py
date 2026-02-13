@@ -37,7 +37,7 @@ class Assembly:
             assembly_file = os.path.join(self.outdir, "contigs.fasta")
 
         # Caso solo short reads
-        elif self.qc_forward and self.qc_reverse and not self.long_reads:
+        elif self.qc_forward and self.qc_reverse and not self.long_reads_type:
             print(f"[Assembly] Running short-read assembly (SPAdes) for {self.args.sample}...")
             cmd = [
                 "spades.py", "-t", "8", "--isolate", "-k", "41,49,57,65,77,85,93",
