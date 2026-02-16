@@ -2,164 +2,241 @@
   <img src="https://github.com/user-attachments/assets/65e7356b-d81b-40fa-b8a5-94cf5ae68603" height="250" width="250"><br/>
 </div>
 
+---
 
-***
-# 🧬 BGA - Bacterial Genome Analysis
+# 🧬 BGA – Bacterial Genome Analysis
 
-**BGA - Bacterial Genome Analysis** es un *pipeline automatizado para el análisis de genomas bacterianos*, que integra control de calidad, ensamblaje, anotación, análisis de resistoma y factores de virulencia, así como la asignación taxonómica mediante **FastANI**.
+**BGA (Bacterial Genome Analysis)** is an automated and modular pipeline for comprehensive bacterial genome analysis from raw sequencing reads (Illumina, Nanopore, PacBio) or assembled genomes.
 
+It integrates quality control, genome assembly, genome quality assessment, functional annotation, resistome profiling, virulence factor detection, plasmid analysis, and taxonomic assignment into a reproducible workflow compatible with HPC environments.
 
-***
-## 🚀 Características principales
+---
 
-- **Control de calidad** de lecturas (Illumina, ONT o híbrido)
-- **Ensambles** con *SPAdes*, o *Flye* (según tipo de lectura)
-- **Evaluación de calidad genómica** con *CheckM2*
-- **Asignación taxonómica** mediante *FastANI*
-- **Anotación funcional** con *Bakta*
-- **Resistoma** (genes de resistencia a antibióticos) con *Kleborate* o *AMRFinder Plus*
-- **Factores de virulencia** (VFDB)
-- **Reportes integrados**:
-  - `.tsv` resumen tabular
-  - `.html` interactivo con modo claro/oscuro
+# ⚠️ System Compatibility
 
+> 🖥️ **BGA is currently supported only on Linux systems (Ubuntu recommended).**
+>
+> ❌ Stable support for MacOS (especially ARM / Apple Silicon architecture) is not yet available.
+>
+> The pipeline has been developed and validated on:
+>
+> - Ubuntu 20.04+
+> - Conda/Mamba environments
+> - HPC clusters with SLURM
 
-## 🧩 Instalación manual
+---
 
-Primero, clona el repositorio y crea el entorno con **mamba** o **conda**:
+# 🚀 Main Features
 
-```bash
-git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
-cd BacterialGenomeAnalysis
+- 🔍 Read quality control (Trimmomatic)
+- 🧩 Genome assembly  
+  - SPAdes (short reads)  
+  - Flye (long reads)  
+  - Hybrid assembly  
+- 📊 Genome quality assessment (CheckM2)
+- 🧬 Taxonomic assignment (FastANI)
+- 🧾 Functional annotation (Bakta)
+- 💊 Resistome analysis  
+  - Kleborate (Klebsiella)  
+  - AMRFinderPlus (Pseudomonas / generic)  
+- 🦠 Virulence factor detection (VFDB)
+- 🧬 Plasmid analysis (MOB-suite)
+- 📑 Final reports:
+  - `.tsv` structured summary
+  - `.html` interactive report (light/dark mode)
 
-mamba env create -f environment.yml
-conda activate BGA_pipeline
-mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.11.4 pyhmmer=0.11.4
-mamba create -n mlst_env -c conda-forge -c bioconda mlst
-mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
+---
 
-```
+# 🧱 Pipeline Architecture
 
-### Instalación rápida
-
-Requisitos:
-- Conda o Mambaforge instalado
-
-```bash
-git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
-cd BacterialGenomeAnalysis
-python install.py
-```
-
-```bash
-git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
-cd BacterialGenomeAnalysis
-
-python install.py
-conda activate BGA
-pip install -e .
-
-bga --help
-```
-
-## 🗂️ Instalación de bases de datos
-
-Antes del primer análisis, instala las bases de datos necesarias:
+Modular structure:
 
 ```bash
-python main.py --install_db
-```
-
-Esto descargará e instalará automáticamente:
-
-VFDB (virulencia)
-
-Bakta (anotación)
-
-FastANI (taxonomía)
-
-Nota: Automaticamente quedaran guardados en la ruta ``` data/db ```, en el path del pipeline
-
-Nota 2: “External databases were downloaded once and cached locally due to instability of remote Zenodo connections during automated pipeline execution.”
-
-## 🔬 Ejecución del pipeline
-🔹 Lecturas cortas (Illumina)
-```bash
-python main.py \
-  --sample EFM_01 \
-  --species klebsiella \
-  --forward reads_R1.fastq.gz \
-  --reverse reads_R2.fastq.gz \
-  --outdir /resultados/EFM_01
-```
-🔹 Lecturas largas (ONT/PacBio)
-```bash
-python main.py \
-  --sample EFM_02 \
-  --species pseudomonas \
-  --long_reads ont_reads.fastq.gz \
-  --outdir /resultados/EFM_02
-```
-🔹 Ensamble híbrido (Illumina + ONT)
-```bash
-python main.py \
-  --sample EFM_03 \
-  --species generic \
-  --forward reads_R1.fastq.gz \
-  --reverse reads_R2.fastq.gz \
-  --long_reads ont_reads.fastq.gz \
-  --outdir /resultados/EFM_03
-```
-🔹 Genoma ensamblado (sin lecturas)
-```bash
-python main.py \
-  --sample EFM_04 \
-  --species klebsiella \
-  --genome genome.fasta \
-  --outdir /resultados/EFM_04
-```
-
-## 📊 Salidas generadas
-
-Cada análisis produce una carpeta con la siguiente estructura:
-```bash
-outdir/
+bga/
 ├── assembly/
 ├── metrics/
 ├── taxonomy/
 ├── annotation/
 ├── resistome/
 ├── virulence/
+├── plasmid/
+└── html_report/
+```
+
+Each module runs conditionally depending on user-supplied parameters.
+
+---
+
+# ⚡ Quick Installation
+
+## 1️⃣ Requeriments:
+Requirements:
+Conda or Mambaforge installed
+
+```bash
+git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
+cd BacterialGenomeAnalysis
+python install.py
+```
+
+# 🧩 Installation 
+
+## 1️⃣ Clone the repository
+
+```bash
+git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
+cd BacterialGenomeAnalysis
+```
+
+## 2️⃣ Create main environment
+
+```bash
+mamba env create -f environment.yml
+conda activate BGA_pipeline
+```
+
+## 3️⃣ Create main environment
+
+```bash
+mamba/conda create -n bakta_env -c conda-forge -c bioconda bakta=1.12.0 pyhmmer=0.12.0
+mamba/conda create -n mlst_env -c conda-forge -c bioconda mlst
+mamba/conda create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
+```
+
+🗂️ Database Installation
+Before running the first analysis:
+
+```bash
+bga --install_db
+```
+
+This will automatically download:
+VFDB
+Bakta database
+FastANI reference database
+Databases are stored in:
+
+```bash
+data/db/
+```
+External databases are downloaded once and cached locally due to occasional instability in remote connections (e.g., Zenodo).
+
+🔬 Pipeline Usage
+📖 Help menu
+
+```bash
+bga --help
+```
+
+🔹 Illumina short reads
+```bash
+bga \
+  --sample SAMPLE_01 \
+  --species klebsiella \
+  --forward reads_R1.fastq.gz \
+  --reverse reads_R2.fastq.gz \
+  --outdir /results/SAMPLE_01
+```
+
+  🔹 Nanopore reads
+```bash
+bga \
+  --sample SAMPLE_02 \
+  --species pseudomonas \
+  --nanopore reads.fastq.gz \
+  --outdir /results/SAMPLE_02
+```
+
+  🔹 PacBio reads
+```bash
+bga \
+  --sample SAMPLE_03 \
+  --species generic \
+  --pacbio reads.fastq.gz \
+  --outdir /results/SAMPLE_03
+```
+
+  🔹 Assembled genome
+```bash
+bga \
+  --sample SAMPLE_04 \
+  --species klebsiella \
+  --genome genome.fasta \
+  --outdir /results/SAMPLE_04
+```
+
+  🔹 Skip annotation and plasmid analysis
+```bash
+bga \
+  --sample SAMPLE_05 \
+  --species klebsiella \
+  --genome genome.fasta \
+  --skip_annotation \
+  --skip_plasmid \
+  --outdir /results/SAMPLE_05
+```
+
+  📊 Output Structure
+```bash
+outdir/
+├── assembly/
+├── metrics/
+├── taxonomy/
+├── annotation/
+├── plasmid/
+├── resistome/
+├── virulence/
 ├── <sample>_final_report.tsv
 └── <sample>_final_report.html
 ```
+The HTML report includes:
+Side navigation panel
+Module-specific results
+Structured visualization
+Light/Dark mode 🌗
 
-El archivo HTML incluye un panel de navegación lateral con:
-
-Información general del análisis
-
-Resultados de cada módulo
-
-Reportes interactivos en modo claro u oscuro 🌗
-
-## 🧹 Desinstalación del entorno
-
-Si deseas eliminar completamente el entorno:
+🧹 Environment Removal
 ```bash
-conda remove --name BGA --all
+conda remove --name BGA_pipeline --all
 conda remove --name bakta_env --all
 conda remove --name mlst_env --all
 conda remove --name mob_suite_env --all
 ```
+---
+📚 References
+---
+Bakta – Genome annotation
+Schwengers O, Jelonek L, Dieckmann MA, Beyvers S, Blom J, Goesmann A. Bakta: rapid and standardized annotation of bacterial genomes via alignment-free sequence identification. Microb Genom. 2021;7(11):000685. https://doi.org/10.1099/mgen.0.000685
+---
+SPAdes – Genome assembly (short reads) 
+Prjibelski A, Antipov D, Meleshko D, Lapidus A, Korobeynikov A. Using SPAdes De Novo Assembler. Curr Protoc Bioinformatics. 2020;70(1):e102. https://doi.org/10.1002/cpbi.102 
+---
+Flye – Long-read assembly 
+Freire B, Ladra S, Parama JR. Memory-Efficient Assembly Using Flye. IEEE/ACM Trans Comput Biol Bioinform. 2022;19(6):3564–3577. https://doi.org/10.1109/TCBB.2021.3108843
+---
+Trimmomatic – Read trimming
+Bolger AM, Lohse M, Usadel B. Trimmomatic: a flexible trimmer for Illumina sequence data. Bioinformatics. 2014;30(15):2114-2120. https://doi.org/10.1093/bioinformatics/btu170
+---
+CheckM2 – Genome quality assessment
+Chklovski A, Parks DH, Woodcroft BJ, Tyson GW. CheckM2: a rapid, scalable and accurate tool for assessing microbial genome quality using machine learning. Nat Methods. 2023;20(8):1203-1212. https://doi.org/10.1038/s41592-023-01940-w
+---
+FastANI – Taxonomic assignment
+Jain C, Rodriguez-R LM, Phillippy AM, Konstantinidis KT, Aluru S. High throughput ANI analysis of 90K prokaryotic genomes reveals clear species boundaries. Nat Commun. 2018;9:5114. https://doi.org/10.1038/s41467-018-07641-9
+---
+Kleborate – Klebsiella genotyping and AMR detection
+Lam MMC, Wick RR, Watts SC, Cerdeira LT, Wyres KL, Holt KE. A genomic surveillance framework and genotyping tool for Klebsiella pneumoniae and its related species complex. Nat Commun. 2021;12:4188. https://doi.org/10.1038/s41467-021-24448-3
+---
+AMRFinderPlus – Antimicrobial resistance detection
+Feldgarden M, Brover V, Gonzalez-Escalona N, Frye JG, Haendiges J, Haft DH, Hoffmann M, Pettengill JB, Prasad AB, Tillman GE, Tyson GH, Klimke W. AMRFinderPlus and the Reference Gene Catalog facilitate examination of the genomic links among antimicrobial resistance, stress response, and virulence. Sci Rep. 2021;11:12728. https://doi.org/10.1038/s41598-021-91456-0
+---
+MOB-suite – Plasmid reconstruction and typing
+Robertson J, Nash JHE. MOB-suite: software tools for clustering, reconstruction and typing of plasmids from draft assemblies. Microb Genom. 2018;4(8):e000206. https://doi.org/10.1099/mgen.0.000206
+---
+VFDB – Virulence factor database
+Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification scheme for bacterial virulence factors. Nucleic Acids Res. 2022;50(D1):D912-D917. https://doi.org/10.1093/nar/gkab1107
+---
 
-### 👨‍💻 Créditos
-
-Desarrollado por N. Forero P.
-Proyecto BGA Pipeline · 2025
-💡 Diseño modular compatible con sistemas HPC (SLURM y Conda).
-
-### 📜 Licencia
-
-Distribuido bajo la licencia MIT.
-Consulta el archivo LICENSE
- para más detalles.
+👨‍💻 Author
+Developed by Nicolás Forero P.
+BGA Pipeline · 2025
+Modular and reproducible bacterial genomics analysis framework.
