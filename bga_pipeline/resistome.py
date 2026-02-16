@@ -53,7 +53,7 @@ def run_resistome(args):
         raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_file}")
 
     # === Definir ruta de base de datos AMRFinderPlus ===
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(_file_)))
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     amr_db_root = os.path.join(BASE_DIR, "data", "db", "bakta", "amrfinderplus-db")
     amr_db_path = get_latest_amrfinder_db(amr_db_root)
 
