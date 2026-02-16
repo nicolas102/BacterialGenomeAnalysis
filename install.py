@@ -31,11 +31,11 @@ def main():
     run(f"{manager} env create -f environment.yml")
 
     # 3️⃣ Entorno Bakta (versión fijada + Diamond downgrade)
-    print("\n🧬 Creando entorno bakta_env (bakta 1.11.4 + pyhmmer 0.11.4)...")
+    print("\n🧬 Creando entorno bakta_env (bakta 1.12.0 + pyhmmer 0.12.0)...")
     run(
         f"{manager} create -y -n bakta_env "
         "-c conda-forge -c bioconda "
-        "bakta=1.11.4 pyhmmer=0.11.4"
+        "bakta=1.12.0 pyhmmer=0.12.0"
     )
 
     # 4️⃣ Entorno MLST
