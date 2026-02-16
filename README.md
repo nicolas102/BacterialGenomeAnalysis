@@ -92,7 +92,8 @@ cd BacterialGenomeAnalysis
 
 ```bash
 mamba env create -f environment.yml
-conda activate BGA_pipeline
+conda activate BGA
+pip install -e .
 ```
 
 ## 3️⃣ Create main environment
@@ -197,7 +198,7 @@ Light/Dark mode 🌗
 
 🧹 Environment Removal
 ```bash
-conda remove --name BGA_pipeline --all
+conda remove --name BGA --all
 conda remove --name bakta_env --all
 conda remove --name mlst_env --all
 conda remove --name mob_suite_env --all
