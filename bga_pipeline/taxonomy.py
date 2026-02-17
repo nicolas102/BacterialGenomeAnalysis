@@ -92,40 +92,56 @@ class Taxonomy:
 
         # === Ejecutar MLST solo para pseudomonas o generic ===
         mlst_summary = None
-        if args.species.lower() in ["pseudomonas", "generic"]:
-            mlst_output = os.path.join(taxonomy_dir, "mlst_results.txt")
-            mlst_summary = os.path.join(taxonomy_dir, "mlst_summary.tsv")
 
-            cmd_mlst = ["conda", "run", "-n", "mlst_env", "mlst", assembly_file]
+        if args.species.lower() in ["pseudomonas", "generic"]:
+
+            mlst_summary = os.path.join(taxonomy_dir, "mlst_summary.tsv")
+            mlst_raw_output = os.path.join(taxonomy_dir, "mlst_full.tsv")
+
+            cmd_mlst = [
+                "conda", "run", "-n", "mlst_env",
+                "mlst",
+                "--full",
+                assembly_file,
+                "--outfile",
+                mlst_raw_output
+            ]
 
             with open(log_file_path, "a") as log_file:
                 log_file.write(f"\n[MLST] Running command: {' '.join(cmd_mlst)}\n")
+
                 try:
-                    result = subprocess.run(cmd_mlst, stdout=subprocess.PIPE, stderr=log_file, text=True, check=True)
-                    mlst_line = result.stdout.strip()
-                    with open(mlst_output, "w") as f:
-                        f.write(mlst_line + "\n")
+                    subprocess.run(cmd_mlst, stdout=log_file, stderr=log_file, check=True)
 
-                    # Procesar salida de MLST
-                    # Ejemplo: contigs.fa  neisseria  11149  abcZ(672) adk(3) aroE(4) fumC(3) gdh(8) pdhC(4) pgm(6)
-                    parts = mlst_line.split()
-                    if len(parts) >= 3:
-                        species = parts[1]
-                        st = parts[2]
-                        genes = parts[3:] if len(parts) > 3 else []
+                    # === Procesar archivo mlst_full.tsv ===
+                    if os.path.exists(mlst_raw_output):
+
+                        with open(mlst_raw_output) as f:
+                            header = f.readline().strip().split("\t")
+                            values = f.readline().strip().split("\t")
+
+                        data = dict(zip(header, values))
+
+                        scheme = data.get("SCHEME", "NA")
+                        st = data.get("ST", "NA")
+                        alleles_raw = data.get("ALLELES", "")
+
+                        # Convertir alelos separados por ; a lista
+                        genes = alleles_raw.split(";") if alleles_raw else []
+
+                        # Guardar formato simplificado para report.py
                         with open(mlst_summary, "w") as out:
                             out.write("Species\tST\tGenes\n")
-                            out.write(f"{species}\t{st}\t{' '.join(genes)}\n")
+                            out.write(f"{scheme}\t{st}\t{' '.join(genes)}\n")
+
+                        print(f"[Taxonomy] MLST summary saved as: {mlst_summary}")
+
                     else:
-                        with open(mlst_summary, "w") as out:
-                            out.write("Species\tST\tGenes\n")
-                            out.write("NA\tNA\tNA\n")
-
-                    print(f"[Taxonomy] MLST summary saved as: {mlst_summary}")
+                        print("[Taxonomy] MLST output file not found.")
 
                 except subprocess.CalledProcessError as e:
-                    with open(log_file_path, "a") as log_file:
-                        log_file.write(f"[MLST] Error: {e}\n")
+                    log_file.write(f"[MLST] Error: {e}\n")
                     print(f"[Error] MLST failed. Check log file: {log_file_path}")
+
 
         return fastani_output, summary_output, mlst_summary

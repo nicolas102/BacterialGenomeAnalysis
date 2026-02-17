@@ -93,7 +93,6 @@ cd BacterialGenomeAnalysis
 ```bash
 mamba env create -f environment.yml
 conda activate BGA
-pip install -e .
 ```
 
 ## 3️⃣ Create main environment
@@ -157,10 +156,22 @@ bga \
   --outdir /results/SAMPLE_03
 ```
 
-  🔹 Assembled genome
+  🔹 Hybrid assembly (ONT or PacBio)
 ```bash
 bga \
   --sample SAMPLE_04 \
+  --species klebsiella \
+  --forward reads_R1.fastq.gz \
+  --reverse reads_R2.fastq.gz \
+  #--nanopore reads.fastq.gz \
+  #--pacbio reads.fastq.gz \
+  --outdir /results/SAMPLE_04
+```
+
+  🔹 Assembled genome
+```bash
+bga \
+  --sample SAMPLE_05 \
   --species klebsiella \
   --genome genome.fasta \
   --outdir /results/SAMPLE_04
@@ -169,7 +180,7 @@ bga \
   🔹 Skip annotation and plasmid analysis
 ```bash
 bga \
-  --sample SAMPLE_05 \
+  --sample SAMPLE_06 \
   --species klebsiella \
   --genome genome.fasta \
   --skip_annotation \

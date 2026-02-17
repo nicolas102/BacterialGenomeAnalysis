@@ -123,15 +123,52 @@ def generate_html_reports(args, tsv_file, module_status):
             "MOB primary clusters",
             "Plasmid mobility"
         ],
-        "Resistome Analysis": [
-            k for k in row.keys()
-            if any(x in k.lower() for x in ["resistance", "bla", "amr"])
-        ],
         "Virulence Factors": [
             k for k in row.keys()
             if k.lower().startswith("virulence_")
         ]
     }
+
+    ALLOWED_RESISTOME_CLASSES = {
+        "AMINOCOUMARIN", "AMINOGLYCOSIDE", "AMINOGLYCOSIDE/BETA-LACTAM/QUINOLONE", "AMINOGLYCOSIDE/LINCOSAMIDE/MACROLIDE/PLEUROMUTILIN/TETRACYCLINE",
+        "AMINOGLYCOSIDE/PHENICOL", "AMINOGLYCOSIDE/QUINOLONE", "ARSENIC", "AVILAMYCIN", "AZABICYCLOALKANE", "BACITRACIN",
+
+        "BETA-LACTAM", "BETA-LACTAM/MACROLIDE/TETRACYCLINE", "BETA-LACTAM/PHENICOL/QUINOLONE",
+        "BETA-LACTAM/PHENICOL/QUINOLONE/TETRACYCLINE", "BETA-LACTAM/QUINOLONE/TETRACYCLINE",
+        "BETA-LACTAM/RIFAMYCIN", "BETA-LACTAM/TETRACYCLINE", "BLEOMYCIN", "CADMIUM", "CADMIUM/COBALT/NICKEL",
+
+        "CADMIUM/LEAD/ZINC", "CHROMATE", "COLISTIN", "COPPER", "COPPER/GOLD", "COPPER/NICKEL", "COPPER/SILVER",
+        "EDEINE", "EFFLUX", "FLUORIDE", "FOSFOMYCIN", "FOSMIDOMYCIN", "FUSIDIC ACID", "GLYCOPEPTIDE", "GLYCOPEPTIDE/LIPOPEPTIDE", "GOLD", "INTIMIN", "IONOPHORE", "ISONIAZID/TRICLOSAN",
+        "LINCOSAMIDE", "LINCOSAMIDE/MACROLIDE", "LINCOSAMIDE/MACROLIDE/STREPTOGRAMIN", "LINCOSAMIDE/OXAZOLIDINONE",
+        "LINCOSAMIDE/OXAZOLIDINONE/PHENICOL/PLEUROMUTILIN/STREPTOGRAMIN", "LINCOSAMIDE/PLEUROMUTILIN",
+        "LINCOSAMIDE/PLEUROMUTILIN/STREPTOGRAMIN", "LINCOSAMIDE/STREPTOGRAMIN", "LIPOPEPTIDE", "LIPOPEPTIDE/RIFAMYCIN", "MACROLIDE",
+
+        "MACROLIDE/OXAZOLIDINONE", "MACROLIDE/OXAZOLIDINONE/PHENICOL", "MACROLIDE/PHENICOL", "MACROLIDE/STREPTOGRAMIN",
+        "MACROLIDE/STREPTOTHRICIN", "MERCURY", "MULTIDRUG", "MUPIROCIN", "NICKEL", "NITROFURAN",
+
+        "NITROIMIDAZOLE", "OXAZOLIDINONE", "OXAZOLIDINONE/PHENICOL", "PHENICOL", "PHENICOL/QUINOLONE",
+        "PHENICOL/QUINOLONE/TRIMETHOPRIM", "PLEUROMUTILIN", "POLYKETIDE", "QUATERNARY AMMONIUM", "QUINOLONE",
+
+        "QUINOLONE/TRICLOSAN", "RIFAMYCIN", "SILVER", "SPIROPYRIMIDINETRIONE", "STREPTOGRAMIN",
+        "STREPTOTHRICIN", "STX1", "STX2", "SULFONAMIDE", "TELLURIUM", "TETRACENOMYCIN", "TETRACYCLINE", "THIOSTREPTON",
+        "TRICLOSAN", "TRIMETHOPRIM", "TRIMETHOPRIM-SULFAMETHOXAZOLE", "TUBERACTINOMYCIN"
+    }
+
+    if args.species.lower() in ["pseudomonas", "generic"]:
+
+        resistome_fields = [
+            k for k in row.keys()
+            if k.upper() in ALLOWED_RESISTOME_CLASSES
+               and row.get(k) not in ["NA", "", None, 0, "0"]
+        ]
+    else:
+        resistome_fields = [
+            k for k in row.keys()
+            if any(x in k.lower() for x in [
+                "resistance", "bla", "amr", "acquired", "mutation", "class"
+            ])
+        ]
+    MODULE_EVIDENCE["Resistome Analysis"] = resistome_fields
 
     # Recalcular estados de TODOS los módulos de forma homogénea
     module_status = {}
@@ -143,15 +180,18 @@ def generate_html_reports(args, tsv_file, module_status):
     # MLST fields (dinámicos)
     # ===============================
 
-    mlst_gene_fields = [
-        k for k in row.keys()
-        if k.lower() in [
+    mlst_gene_fields = sorted(
+        [
+            k for k in row.keys()
+            if k.lower() in [
             "gapa", "infb", "mdh", "pgi", "phoe", "rpob", "tonb"
         ] or k.lower().startswith("gene")
-    ]
-
-    if mlst_gene_fields:
-        row["MLST profile"] = "-".join(str(row[g]) for g in mlst_gene_fields if row.get(g) not in ["NA", None, ""])
+        ],
+        key=lambda x: (
+            0 if x.lower().startswith("gene") else 1,
+            int(x[4:]) if x.lower().startswith("gene") and x[4:].isdigit() else x
+        )
+    )
 
     # Secciones del reporte
     sections = {
@@ -161,7 +201,7 @@ def generate_html_reports(args, tsv_file, module_status):
         "Taxonomic Assignment": ["Taxonomy", "ANI", "ST", "MLST profile", *mlst_gene_fields],
         "Genome Annotation": ["CDSs", "pseudogenes", "hypotheticals", "rRNAs", "tRNAs", "tmRNAs", "ncRNAs", "repeat_Region", "CRISPR", "sORFs", "gaps", "oriCs", "oriVs", "oriTs"],
         "Plasmid Analysis": ["Plasmid count", "Plasmid total size (bp)", "Plasmid mobility", "Plasmid replicons", "Plasmid relaxases", "Plasmid MPF types", "Any circular plasmid", "Mash nearest neighbor", "Mash distance", "MOB primary clusters", "Predicted host range", "Associated PMIDs"],
-        "Resistome Analysis": [k for k in row.keys() if any(x in k.lower() for x in ["resistance", "bla", "amr", "acquired", "mutation", "class"])],
+        "Resistome Analysis": resistome_fields,
         "Virulence Factors": [k for k in row.keys() if any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])],
     }
 

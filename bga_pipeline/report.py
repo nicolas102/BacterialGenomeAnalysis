@@ -58,7 +58,7 @@ def generate_report(args):
     assembly_fasta = os.path.join(outdir, "assembly", f"{sample}.fasta")
     metrics_file = os.path.join(outdir, "metrics", "checkm2_output", "quality_report.tsv")
     fastani_file = os.path.join(outdir, "taxonomy", "fastani_summary.tsv")
-    mlst_file = os.path.join(outdir, "taxonomy", "mlst_summary.tsv")
+    mlst_file = os.path.join(outdir, "taxonomy", "mlst_full.tsv")
     kleborate_file = os.path.join(outdir, "resistome", "klebsiella_pneumo_complex_output.txt")
     bakta_txt = os.path.join(outdir, "annotation", f"{sample}.txt")
     amr_file = os.path.join(outdir, "resistome", f"{sample}_amrfinder.txt")
@@ -143,26 +143,49 @@ def generate_report(args):
     # ==== 5️⃣ MLST / KLEBORATE ====
     st = "FAIL"
     genes = ["FAIL"] * 7
+    mlst_profile = "FAIL"
+
     try:
         if module.lower() in ["pseudomonas", "generic"]:
-            with open(mlst_file) as f:
-                first_line = f.readline().strip()
-                headers = re.split(r"\s+", first_line)
-                reader = csv.DictReader(f, fieldnames=headers, delimiter="\t")
-                for row in reader:
-                    st = row.get("ST", "FAIL")
-                    gene_concat = row.get("Genes", "")
-                    if gene_concat:
-                        gene_list = re.split(r"[;,\s]+", gene_concat.strip())
-                        genes = gene_list[:7] + ["FAIL"] * (7 - len(gene_list))
-                    break
+            if os.path.exists(mlst_file):
+                with open(mlst_file) as f:
+                    reader = csv.DictReader(f, delimiter="\t")
+                    row = next(reader, None)
+                    if row:
+                        st = row.get("ST", "FAIL")
+                        allele_field = row.get("ALLELES", "").strip()
+                        if allele_field:
+                            raw_genes = allele_field.split(";")
+                            clean_genes = []
+                            allele_numbers = []
+                            for entry in raw_genes:
+                                entry = entry.strip()
+                                match = re.match(r"(.+?)\((\d+)\)", entry)
+                                if match:
+                                    gene_name = match.group(1)
+                                    allele = match.group(2)
+                                    clean_genes.append(f"{gene_name}({allele})")
+                                    allele_numbers.append(allele)
+                                else:
+                                    clean_genes.append("FAIL")
+                                    allele_numbers.append("FAIL")
+                            while len(clean_genes) < 7:
+                                clean_genes.append("FAIL")
+                                allele_numbers.append("FAIL")
+                            genes = clean_genes[:7]
+                            mlst_profile = "-".join(allele_numbers[:7])
+
         elif module.lower() == "klebsiella":
             with open(kleborate_file) as f:
                 reader = csv.DictReader(f, delimiter="\t")
                 for row in reader:
                     st = row.get("ST", "FAIL")
-                    genes = [row.get(g, "FAIL") for g in ["gapA", "infB", "mdh", "pgi", "phoE", "rpoB", "tonB"]]
+                    genes = [
+                        row.get(g, "FAIL")
+                        for g in ["gapA", "infB", "mdh", "pgi", "phoE", "rpoB", "tonB"]
+                    ]
                     break
+
     except Exception as e:
         print(f"[Report WARNING] MLST/Kleborate error: {e}")
 
@@ -360,9 +383,9 @@ def generate_report(args):
                             categories[cat].add(gene)
 
                 # Guardar como columnas comparables
-                for cat, genes in categories.items():
-                    virulence_data[f"Virulence_{cat}"] = ";".join(sorted(genes))
-                    virulence_data[f"Virulence_{cat}_count"] = len(genes)
+                for cat, gene in categories.items():
+                    virulence_data[f"Virulence_{cat}"] = ";".join(sorted(gene))
+                    virulence_data[f"Virulence_{cat}_count"] = len(gene)
 
         except Exception as e:
             print(f"[Report WARNING] Error leyendo viruloma anotado: {e}")
@@ -381,6 +404,10 @@ def generate_report(args):
         "Taxonomy", "ANI", "ST",
         *gene_headers
     ]
+
+    # Agregar MLST profile solo para pseudomonas/generic
+    if module.lower() in ["pseudomonas", "generic"]:
+        headers.append("MLST profile")
 
     headers.extend(annotation_fields)
     headers.extend(plasmid_fields)
@@ -401,6 +428,9 @@ def generate_report(args):
         tax_class, ani_estimate, st,
         *genes
     ]
+
+    if module.lower() in ["pseudomonas", "generic"]:
+        row.append(mlst_profile)
 
     row.extend(annotation_values)
     row.extend(plasmid_values)
