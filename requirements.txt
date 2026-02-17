@@ -1,4 +1,4 @@
 pyyaml
 biopython
 pandas
-numpy
+numpy<2
