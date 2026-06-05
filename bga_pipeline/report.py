@@ -62,7 +62,7 @@ def generate_report(args):
     kleborate_file = os.path.join(outdir, "resistome", "klebsiella_pneumo_complex_output.txt")
     bakta_txt = os.path.join(outdir, "annotation", f"{sample}.txt")
     amr_file = os.path.join(outdir, "resistome", f"{sample}_amrfinder.txt")
-    vir_file = os.path.join(outdir, "virulome", f"{sample}_virulence_annotated.tsv")
+    vir_file = os.path.join(outdir, "virulence", f"{sample}_virulence_annotated.tsv")
     plasmid_report = os.path.join(outdir, "plasmids", "mob_recon", "contig_report.txt")
 
     # ==== 2️⃣ MÉTRICAS ENSAMBLADO ====

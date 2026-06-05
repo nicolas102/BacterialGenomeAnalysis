@@ -2,7 +2,7 @@
 
 import os
 import subprocess
-from .utils import DATA_DB
+from .config import get_database_path, get_env, get_resource
 
 def run_annotation(args):
     """
@@ -23,15 +23,17 @@ def run_annotation(args):
     assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
     log_file = os.path.join(annotation_dir, "bakta.log")
 
-    bakta_db = os.path.join(DATA_DB, "bakta", "db-light")
+    bakta_db = str(get_database_path(args, "bakta", "db-light"))
+    bakta_env = get_env(args, "bakta")
+    bakta_threads = str(get_resource(args, "bakta_threads", default=6))
 
     if not os.path.exists(assembly_fasta):
         raise FileNotFoundError(f"[Annotation] No se encontró el archivo ensamblado: {assembly_fasta}")
 
-    bakta_cmd = ["conda", "run", "-n", "bakta_env",
+    bakta_cmd = ["conda", "run", "-n", bakta_env,
         "bakta",
         "--db", bakta_db,
-        "--threads", "6",
+        "--threads", bakta_threads,
         "--output", annotation_dir,
         "--prefix", args.sample,
         "--force", assembly_fasta

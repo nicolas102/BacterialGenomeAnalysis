@@ -3,6 +3,7 @@
 import os
 import subprocess
 import shutil
+from .config import cfg_get, get_config, get_resource
 
 class Assembly:
     def __init__(self, args, qc_forward=None, qc_reverse=None, long_reads_type=None):
@@ -17,13 +18,22 @@ class Assembly:
 
         raw_assembly = os.path.join(self.outdir, "raw_contigs.fasta")
         final_assembly = os.path.join(self.outdir, f"{self.args.sample}.fasta")
+        spades_threads = str(get_resource(self.args, "spades_threads", default=8))
+        spades_memory = str(get_resource(self.args, "spades_memory_gb", default=64))
+        flye_threads = str(get_resource(self.args, "flye_threads", default=12))
+        min_contig_length = str(cfg_get(
+            get_config(self.args),
+            "assembly",
+            "min_contig_length",
+            default=1000
+        ))
 
         # Caso híbrido (short + long)
         if self.qc_forward and self.qc_reverse and self.long_reads_type:
             print(f"[Assembly] Running hybrid assembly (SPAdes) for {self.args.sample}...")
 
             cmd = [
-                "spades.py", "--careful", "-t", "8", "-m", "64",
+                "spades.py", "--careful", "-t", spades_threads, "-m", spades_memory,
                 "--pe1-1", self.qc_forward,
                 "--pe1-2", self.qc_reverse,
                 "-o", self.outdir
@@ -40,7 +50,7 @@ class Assembly:
         elif self.qc_forward and self.qc_reverse and not self.long_reads_type:
             print(f"[Assembly] Running short-read assembly (SPAdes) for {self.args.sample}...")
             cmd = [
-                "spades.py", "-t", "8", "--isolate", "-k", "41,49,57,65,77,85,93",
+                "spades.py", "-t", spades_threads, "--isolate", "-k", "41,49,57,65,77,85,93",
                 "--pe1-1", self.qc_forward,
                 "--pe1-2", self.qc_reverse,
                 "-o", self.outdir
@@ -54,7 +64,7 @@ class Assembly:
             cmd = [
                 "flye",
                 "--out-dir", self.outdir,
-                "--threads", "12"
+                "--threads", flye_threads
             ]
 
             if self.long_reads_type == "nanopore":
@@ -84,7 +94,7 @@ class Assembly:
             "reformat.sh",
             f"in={raw_assembly}",
             f"out={final_assembly}",
-            "minlength=1000"
+            f"minlength={min_contig_length}"
         ]
         with open(log_file_path, "a") as log_file:
             subprocess.run(bbmap_cmd, check=True, stdout=log_file, stderr=log_file)

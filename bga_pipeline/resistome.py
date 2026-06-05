@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+from .config import get_database_path, get_resource
 
 def get_latest_amrfinder_db(base_path):
     """
@@ -53,9 +54,9 @@ def run_resistome(args):
         raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_file}")
 
     # === Definir ruta de base de datos AMRFinderPlus ===
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    amr_db_root = os.path.join(BASE_DIR, "data", "db", "bakta", "amrfinderplus-db")
+    amr_db_root = str(get_database_path(args, "bakta", "amrfinderplus-db"))
     amr_db_path = get_latest_amrfinder_db(amr_db_root)
+    amrfinder_threads = str(get_resource(args, "amrfinder_threads", default=8))
 
     # === Extraer género ===
     genus = args.species.split()[0].lower() if args.species else "generic"
@@ -90,7 +91,7 @@ def run_resistome(args):
                 "-n", assembly_file,
                 "-O", "Pseudomonas_aeruginosa",
                 "-o", output_file,
-                "--threads", "8",
+                "--threads", amrfinder_threads,
                 "-d", amr_db_path
             ]
 
@@ -106,7 +107,7 @@ def run_resistome(args):
                 "amrfinder",
                 "-n", assembly_file,
                 "-o", output_file,
-                "--threads", "8",
+                "--threads", amrfinder_threads,
                 "-d", amr_db_path
             ]
 

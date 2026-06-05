@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+from .config import get_resource
 
 class QualityControl:
     def __init__(self, args):
@@ -20,6 +21,7 @@ class QualityControl:
 
             trimmed_fwd_paired = os.path.join(self.outdir, "forward_paired.fastq.gz")
             trimmed_rev_paired = os.path.join(self.outdir, "reverse_paired.fastq.gz")
+            trimmomatic_threads = str(get_resource(self.args, "trimmomatic_threads", default=4))
 
             adapters = os.path.join(
                 os.environ["CONDA_PREFIX"],
@@ -30,7 +32,7 @@ class QualityControl:
             )
 
             trimmomatic_cmd = [
-                "trimmomatic", "PE", "-phred33", "-threads", "4",
+                "trimmomatic", "PE", "-phred33", "-threads", trimmomatic_threads,
                 self.args.forward, self.args.reverse,
                 trimmed_fwd_paired,
                 os.path.join(self.outdir, "forward_unpaired.fastq.gz"),

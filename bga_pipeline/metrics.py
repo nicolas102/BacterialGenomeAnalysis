@@ -1,5 +1,6 @@
 import os
 import subprocess
+from .config import get_resource
 
 class Metrics:
     def __init__(self, args, assembly_fasta):
@@ -11,6 +12,7 @@ class Metrics:
     def run(self, log_file_path):
         os.makedirs(self.metrics_dir, exist_ok=True)
         os.makedirs(self.checkm2_out, exist_ok=True)
+        checkm2_threads = str(get_resource(self.args, "checkm2_threads", default=8))
 
         # Crear directorio temporal con symlink al ensamblado
         checkm2_input_dir = os.path.join(self.metrics_dir, "checkm2_input")
@@ -25,7 +27,7 @@ class Metrics:
             with open(log_file_path, "a") as log_file:
                 subprocess.run([
                     "checkm2", "predict",
-                    "--threads", "8",
+                    "--threads", checkm2_threads,
                     "--input", checkm2_input_dir,
                     "--output-directory", self.checkm2_out,
                     "--lowmem", "-x", "fasta"  # útil en entornos con poca RAM

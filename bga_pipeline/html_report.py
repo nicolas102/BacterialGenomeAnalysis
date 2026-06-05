@@ -229,7 +229,9 @@ def generate_html_reports(args, tsv_file, module_status):
     status_colors = {
         "ok": "limegreen",
         "warning": "orange",
-        "skipped": "gray"
+        "skipped": "gray",
+        "not_applicable": "gray",
+        "failed": "crimson"
     }
 
     is_klebsiella = args.species and args.species.lower() == "klebsiella"

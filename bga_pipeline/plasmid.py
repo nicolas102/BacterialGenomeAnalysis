@@ -2,13 +2,13 @@
 
 import os
 import subprocess
+from .config import get_env
 
 def run(cmd, log_file=None):
-    print(f"[Plasmid] {cmd}")
+    print(f"[Plasmid] {' '.join(cmd)}")
     with open(log_file, "a") if log_file else open(os.devnull, "w") as log:
         subprocess.run(
             cmd,
-            shell=True,
             stdout=log,
             stderr=log,
             check=True
@@ -25,14 +25,15 @@ def run_plasmid_analysis(args, assembly_fasta, log_file):
     os.makedirs(recon_dir, exist_ok=True)
 
     print("[Plasmid] Running MOB-recon...")
+    mob_suite_env = get_env(args, "mob_suite")
 
-    mob_recon_cmd = (
-        f"conda run -n mob_suite_env "
-        f"mob_recon "
-        f"--infile {assembly_fasta} "
-        f"--outdir {recon_dir} "
-        f"--force"
-    )
+    mob_recon_cmd = [
+        "conda", "run", "-n", mob_suite_env,
+        "mob_recon",
+        "--infile", assembly_fasta,
+        "--outdir", recon_dir,
+        "--force"
+    ]
 
     try:
         run(mob_recon_cmd, log_file)

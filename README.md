@@ -121,6 +121,40 @@ data/db/
 ```
 External databases are downloaded once and cached locally due to occasional instability in remote connections (e.g., Zenodo).
 
+Configuration
+The pipeline reads `config.yaml` by default. A custom configuration file can be supplied with:
+
+```bash
+bga --config /path/to/config.yaml ...
+```
+
+The configuration file defines the database root, resource settings, and the Conda environments used by tools that require isolated dependencies:
+
+```yaml
+resources:
+  trimmomatic_threads: 4
+  bakta_threads: 6
+  fastani_threads: 8
+  amrfinder_threads: 8
+  checkm2_threads: 8
+  flye_threads: 12
+  spades_threads: 8
+  spades_memory_gb: 64
+
+environments:
+  bakta: "bakta_env"
+  mlst: "mlst_env"
+  mob_suite: "mob_suite_env"
+
+databases:
+  root: "data/db"
+
+assembly:
+  min_contig_length: 1000
+```
+
+Multiple Conda environments are intentional: several bioinformatics tools have incompatible dependency constraints, so BGA keeps those tools isolated while making the environment names configurable.
+
 🔬 Pipeline Usage
 📖 Help menu
 

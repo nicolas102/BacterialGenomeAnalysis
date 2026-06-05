@@ -4,6 +4,7 @@ import os
 import subprocess
 import csv
 import re
+from .config import get_database_path
 
 
 def load_vfdb_metadata(metadata_file):
@@ -41,8 +42,8 @@ def run_virulence(args):
     print(f"[Virulence] Iniciando análisis de virulencia para {args.sample}...")
 
     # --- Directorios ---
-    virulome_dir = os.path.join(args.outdir, "virulome")
-    os.makedirs(virulome_dir, exist_ok=True)
+    virulence_dir = os.path.join(args.outdir, "virulence")
+    os.makedirs(virulence_dir, exist_ok=True)
 
     # --- Ensamblado ---
     assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
@@ -50,19 +51,18 @@ def run_virulence(args):
         raise FileNotFoundError(f"[Virulence] Ensamblado no encontrado: {assembly_fasta}")
 
     # --- Paths DB ---
-    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    db_dir = os.path.join(project_root, "data", "db", "virulence_db")
+    db_dir = get_database_path(args, "virulence_db")
 
-    vfdb_fasta = os.path.join(db_dir, "vfdb_core")
-    vfdb_metadata = os.path.join(db_dir, "vfdb_metadata.tsv")
+    vfdb_fasta = os.path.join(str(db_dir), "vfdb_core")
+    vfdb_metadata = os.path.join(str(db_dir), "vfdb_metadata.tsv")
 
     if not os.path.exists(vfdb_metadata):
         raise FileNotFoundError("[Virulence] vfdb_metadata.tsv no encontrado")
 
     # --- Output ---
-    blast_out = os.path.join(virulome_dir, f"{args.sample}_virulence_blast.tsv")
-    annotated_out = os.path.join(virulome_dir, f"{args.sample}_virulence_annotated.tsv")
-    log_file = os.path.join(virulome_dir, "virulome.log")
+    blast_out = os.path.join(virulence_dir, f"{args.sample}_virulence_blast.tsv")
+    annotated_out = os.path.join(virulence_dir, f"{args.sample}_virulence_annotated.tsv")
+    log_file = os.path.join(virulence_dir, "virulence.log")
 
     # --- Ejecutar BLAST ---
     print("[Virulence] Ejecutando BLASTn contra VFDB...")

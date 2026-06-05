@@ -16,6 +16,7 @@ from .externalDB import ExternalDB
 from .report import generate_report
 from .html_report import generate_html_reports
 from .plasmid import run_plasmid_analysis
+from .config import load_config
 
 def main():
     parser = argparse.ArgumentParser(description="Pipeline for bacterial genome analysis")
@@ -23,6 +24,7 @@ def main():
     # Flag de instalación de bases de datos
     parser.add_argument("--install_db", action="store_true",
                         help="Install external databases (VFDB, FastANI, Bakta) and exit")
+    parser.add_argument("--config", help="Path to a custom config.yaml file")
 
     # Flags globales
     parser.add_argument("--sample", help="Sample name for the analysis")
@@ -46,13 +48,14 @@ def main():
 
 
     args = parser.parse_args()
+    args.config_data = load_config(args.config)
 
     # ----------------------------
     # Caso especial: instalación de DBs
     # ----------------------------
     if args.install_db:
-        base_dir = args.outdir if args.outdir else os.getcwd()
-        ext_db = ExternalDB(base_dir)
+        base_dir = args.outdir if args.outdir else None
+        ext_db = ExternalDB(base_dir, args.config_data)
         bundle_url = "https://zenodo.org/api/records/18444077/files-archive"
         ext_db.install_all(bundle_url)
         print("[INFO] Database installation complete. Exiting.")
@@ -215,10 +218,14 @@ def main():
         module_status["Resistome Analysis"] = "skipped"
 
     # 6. Virulence
-    virulence_summary = os.path.join(args.outdir, "virulence", "virulence_summary.tsv")
-    if os.path.exists(virulence_summary):
+    virulence_dir = os.path.join(args.outdir, "virulence")
+    virulence_annotated = os.path.join(virulence_dir, f"{args.sample}_virulence_annotated.tsv")
+    virulence_blast = os.path.join(virulence_dir, f"{args.sample}_virulence_blast.tsv")
+    if args.species == "klebsiella":
+        module_status["Virulence Factors"] = "not_applicable"
+    elif os.path.exists(virulence_annotated) or os.path.exists(virulence_blast):
         module_status["Virulence Factors"] = "ok"
-    elif os.path.exists(os.path.join(args.outdir, "virulence")):
+    elif os.path.exists(virulence_dir):
         module_status["Virulence Factors"] = "failed"
     else:
         module_status["Virulence Factors"] = "skipped"

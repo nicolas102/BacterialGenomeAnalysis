@@ -1,10 +1,9 @@
 import os
 import subprocess
-from pathlib import Path
-from .utils import DATA_DB
+from .config import get_database_path, get_env, get_resource
 
-def generate_fastani_id_file():
-    fastani_dir = DATA_DB / "fastani_db" / "DB_to_fastANI"
+def generate_fastani_id_file(args):
+    fastani_dir = get_database_path(args, "fastani_db", "DB_to_fastANI")
     id_file = fastani_dir / "DB.id.txt"
 
     fasta_files = sorted(fastani_dir.glob("*.fasta"))
@@ -37,9 +36,10 @@ class Taxonomy:
         os.makedirs(taxonomy_dir, exist_ok=True)
 
         # === Archivos de salida ===
-        ref_list = generate_fastani_id_file()
+        ref_list = generate_fastani_id_file(args)
         fastani_output = os.path.join(taxonomy_dir, "fastani_results.txt")
         summary_output = os.path.join(taxonomy_dir, "fastani_summary.tsv")
+        fastani_threads = str(get_resource(args, "fastani_threads", default=8))
 
         # === Comando FastANI ===
         cmd_fastani = [
@@ -47,7 +47,7 @@ class Taxonomy:
             "-q", assembly_file,
             "--rl", ref_list,
             "-o", fastani_output,
-            "-t", "8"
+            "-t", fastani_threads
         ]
 
         with open(log_file_path, "a") as log_file:
@@ -97,9 +97,10 @@ class Taxonomy:
 
             mlst_summary = os.path.join(taxonomy_dir, "mlst_summary.tsv")
             mlst_raw_output = os.path.join(taxonomy_dir, "mlst_full.tsv")
+            mlst_env = get_env(args, "mlst")
 
             cmd_mlst = [
-                "conda", "run", "-n", "mlst_env",
+                "conda", "run", "-n", mlst_env,
                 "mlst",
                 "--full",
                 assembly_file,

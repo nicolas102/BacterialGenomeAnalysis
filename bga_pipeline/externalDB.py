@@ -5,12 +5,19 @@ import subprocess
 import tarfile
 import zipfile
 import shutil
+from pathlib import Path
+
+from .config import cfg_get
+from .utils import PROJECT_ROOT
 
 class ExternalDB:
-    def __init__(self, base_dir=None):
+    def __init__(self, base_dir=None, config=None):
+        self.config = config or {}
         if base_dir is None:
-            conda_prefix = os.environ.get("CONDA_PREFIX", os.getcwd())
-            self.base_dir = os.path.join(conda_prefix, "data", "db")
+            db_root = Path(cfg_get(self.config, "databases", "root", default="data/db")).expanduser()
+            if not db_root.is_absolute():
+                db_root = PROJECT_ROOT / db_root
+            self.base_dir = str(db_root)
         else:
             self.base_dir = os.path.join(base_dir, "data", "db")
 
@@ -102,9 +109,10 @@ class ExternalDB:
 
         # Bakta DB
         print("[DB] Descargando base de datos de Bakta (light)...")
+        bakta_env = cfg_get(self.config, "environments", "bakta", default="bakta_env")
         try:
             subprocess.run([
-                "conda", "run", "-n", "bakta_env",
+                "conda", "run", "-n", bakta_env,
                 "bakta_db", "download",
                 "--output", self.bakta_dir,
                 "--type", "light"
