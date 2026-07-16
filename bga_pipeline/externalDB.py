@@ -34,48 +34,109 @@ class ExternalDB:
         os.makedirs(self.checkm2_dir, exist_ok=True)
 
     def download_file(self, url, out_path):
-        print(f"[DB] Downloading {url} ...")
-        subprocess.run(["wget", "-O", out_path, url], check=True)
+        print(f"[DB] Downloading {os.path.basename(out_path)}...")
 
-    def install_from_bundle(self, url):
-        """Descarga el bundle de Zenodo y organiza VFDB y FastANI."""
-        bundle_zip = os.path.join(self.base_dir, "zenodo_bundle.zip")
-        self.download_file(url, bundle_zip)
+        subprocess.run([
+            "curl",
+            "-L",
+            url,
+            "-o",
+            out_path
+        ], check=True)
 
-        # Descomprimir el ZIP
-        with zipfile.ZipFile(bundle_zip, "r") as zip_ref:
-            zip_ref.extractall(self.base_dir)
+    def install_from_bundle(self, files):
+        """
+        Descarga e instala VFDB y FastANI desde archivos individuales de Zenodo.
+        """
 
-        # --- Procesar VFDB FASTA ---
+        print("[DB] Downloading external databases...")
+
+        for filename, url in files.items():
+
+            destination = os.path.join(self.base_dir, filename)
+
+            if os.path.exists(destination):
+                print(f"[DB] {filename} already exists. Skipping download.")
+                continue
+
+            self.download_file(url, destination)
+
+        #
+        # -------------------------
+        # VFDB
+        # -------------------------
+        #
+
         vfdb_fasta = os.path.join(self.base_dir, "VFDB.fas")
+
         if os.path.exists(vfdb_fasta):
-            final_fasta = os.path.join(self.virulence_dir, "vfdb_core.fasta")
+
+            final_fasta = os.path.join(
+                self.virulence_dir,
+                "vfdb_core.fasta"
+            )
+
             shutil.move(vfdb_fasta, final_fasta)
 
-            print("[DB] Formatting VFDB with makeblastdb ...")
+            print("[DB] Formatting VFDB...")
+
             subprocess.run([
                 "makeblastdb",
-                "-in", final_fasta,
-                "-dbtype", "nucl",
-                "-out", os.path.join(self.virulence_dir, "vfdb_core")
+                "-in",
+                final_fasta,
+                "-dbtype",
+                "nucl",
+                "-out",
+                os.path.join(
+                    self.virulence_dir,
+                    "vfdb_core"
+                )
             ], check=True)
 
-        # --- Procesar VFDB METADATA ---
-        vfdb_meta = os.path.join(self.base_dir, "vfdb_metadata.tsv")
+        #
+        # -------------------------
+        # Metadata
+        # -------------------------
+        #
+
+        vfdb_meta = os.path.join(
+            self.base_dir,
+            "vfdb_metadata.tsv"
+        )
+
         if os.path.exists(vfdb_meta):
+
             shutil.move(
                 vfdb_meta,
-                os.path.join(self.virulence_dir, "vfdb_metadata.tsv")
+                os.path.join(
+                    self.virulence_dir,
+                    "vfdb_metadata.tsv"
+                )
             )
-            print("[DB] VFDB metadata table installed.")
 
-        # --- Procesar FastANI ---
-        fastani_tar = os.path.join(self.base_dir, "fastani_ref.tar.gz")
+            print("[DB] VFDB metadata installed.")
+
+        #
+        # -------------------------
+        # FastANI
+        # -------------------------
+        #
+
+        fastani_tar = os.path.join(
+            self.base_dir,
+            "fastani_ref.tar.gz"
+        )
+
         if os.path.exists(fastani_tar):
+
+            print("[DB] Extracting FastANI database...")
+
             with tarfile.open(fastani_tar, "r:gz") as tar:
                 tar.extractall(self.fastani_dir)
 
-        print("[DB] VFDB y FastANI instalados desde el bundle de Zenodo.")
+            os.remove(fastani_tar)
+
+        print("[DB] VFDB and FastANI successfully installed.")
 
     def install_bakta(self):
         """Instala la base de datos de Bakta (light), limpiando descargas corruptas."""
@@ -139,10 +200,10 @@ class ExternalDB:
             print("[DB] WARNING: CheckM2 DB could not be downloaded (Zenodo issue).")
             print("[DB] You can retry later with: checkm2 database --download --path <dir>")
 
-    def install_all(self, bundle_url):
-        """Instala todas las bases externas necesarias para el pipeline."""
-        print("[DB] === Iniciando instalación de bases externas ===")
-        self.install_from_bundle(bundle_url)
+    def install_all(self, files):
+        """Instala todas las bases externas necesarias."""
+        print("[DB] === Installing external databases ===")
+        self.install_from_bundle(files)
         self.install_bakta()
         self.install_checkm2()
-        print(f"[DB] === Todas las bases externas instaladas en {self.base_dir} ===")
+        print(f"[DB] === Installation completed in {self.base_dir} ===")

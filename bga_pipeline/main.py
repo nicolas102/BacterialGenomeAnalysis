@@ -56,8 +56,18 @@ def main():
     if args.install_db:
         base_dir = args.outdir if args.outdir else None
         ext_db = ExternalDB(base_dir, args.config_data)
-        bundle_url = "https://zenodo.org/api/records/18444077/files-archive"
-        ext_db.install_all(bundle_url)
+        FILES = {
+    "VFDB.fas":
+        "https://zenodo.org/records/18444077/files/VFDB.fas?download=1",
+
+    "vfdb_metadata.tsv":
+        "https://zenodo.org/records/18444077/files/vfdb_metadata.tsv?download=1",
+
+    "fastani_ref.tar.gz":
+        "https://zenodo.org/records/18444077/files/fastani_ref.tar.gz?download=1",
+}
+
+        ext_db.install_all(FILES)
         print("[INFO] Database installation complete. Exiting.")
         return
 
