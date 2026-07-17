@@ -1,273 +1,278 @@
 #!/usr/bin/env python3
 import argparse
+import copy
+import csv
 import os
-import sys
 import shutil
+import sys
+from pathlib import Path
 
-# Importar los módulos reales
-from .qc import QualityControl
-from .assembly import Assembly
-from .metrics import Metrics
-from .taxonomy import Taxonomy
 from .annotation import run_annotation
-from .resistome import run_resistome
-from .virulence import run_virulence
-from .externalDB import ExternalDB
-from .report import generate_report
-from .html_report import generate_html_reports
-from .plasmid import run_plasmid_analysis
+from .assembly import Assembly
 from .config import load_config
-
-def main():
-    parser = argparse.ArgumentParser(description="Pipeline for bacterial genome analysis")
-
-    # Flag de instalación de bases de datos
-    parser.add_argument("--install_db", action="store_true",
-                        help="Install external databases (VFDB, FastANI, Bakta) and exit")
-    parser.add_argument("--config", help="Path to a custom config.yaml file")
-
-    # Flags globales
-    parser.add_argument("--sample", help="Sample name for the analysis")
-    parser.add_argument("--outdir", help="Output directory for results (will be created if not exists)")
-    parser.add_argument("--species", choices=["klebsiella", "pseudomonas", "generic"],
-                        help="Species type: klebsiella, pseudomonas or generic")
-
-    # Flags de entrada
-    parser.add_argument("--forward", help="Illumina forward reads (R1)")
-    parser.add_argument("--reverse", help="Illumina reverse reads (R2)")
-    parser.add_argument("--nanopore", help="Nanopore long reads (ONT)")
-    parser.add_argument("--pacbio", help="PacBio long reads")
-    parser.add_argument("--genome", help="Assembled genome in FASTA format (skip QC and Assembly)")
-
-    # Opcionales
-    parser.add_argument("--skip_annotation", action="store_true",
-                        help="Skip genome annotation output (Bakta)")
-
-    parser.add_argument("--skip_plasmid", action="store_true",
-                        help="Skip plasmid analysis (MOB-suite)")
+from .externalDB import ExternalDB
+from .html_report import generate_html_reports
+from .metrics import Metrics
+from .plasmid import run_plasmid_analysis
+from .qc import QualityControl
+from .report import generate_report
+from .resistome import run_resistome
+from .taxonomy import Taxonomy
+from .virulence import run_virulence
 
 
-    args = parser.parse_args()
-    args.config_data = load_config(args.config)
+SAMPLE_COLUMNS = ("sample", "species", "r1", "r2", "ont", "pacbio", "assembly")
+SPECIES_CHOICES = ("klebsiella", "pseudomonas", "generic")
+EMPTY_VALUES = {"", "-", "na", "n/a", "none", "null"}
 
-    # ----------------------------
-    # Caso especial: instalación de DBs
-    # ----------------------------
-    if args.install_db:
-        base_dir = args.outdir if args.outdir else None
-        ext_db = ExternalDB(base_dir, args.config_data)
-        FILES = {
-    "VFDB.fas":
-        "https://zenodo.org/records/18444077/files/VFDB.fas?download=1",
 
-    "vfdb_metadata.tsv":
-        "https://zenodo.org/records/18444077/files/vfdb_metadata.tsv?download=1",
+def _empty_to_none(value):
+    value = (value or "").strip()
+    return None if value.lower() in EMPTY_VALUES else value
 
-    "fastani_ref.tar.gz":
-        "https://zenodo.org/records/18444077/files/fastani_ref.tar.gz?download=1",
-}
 
-        ext_db.install_all(FILES)
-        print("[INFO] Database installation complete. Exiting.")
-        return
+def _sample_output_name(sample):
+    """Reject names that could escape the batch output directory."""
+    if (
+        not sample
+        or sample in {".", ".."}
+        or Path(sample).name != sample
+        or ":" in sample
+    ):
+        raise ValueError("sample must be a simple directory name (without path separators)")
+    return sample
 
-    # ----------------------------
-    # Validación de parámetros normales
-    # ----------------------------
+
+def read_samples_file(samples_file):
+    """Read and validate the TSV/CSV manifest used by --samples-file.
+
+    Input paths are made absolute relative to the manifest, so batch jobs do not
+    depend on the directory from which ``bga`` is invoked.
+    """
+    manifest = Path(samples_file).expanduser().resolve()
+    if not manifest.is_file():
+        raise ValueError(f"samples file does not exist or is not a file: {manifest}")
+
+    with manifest.open(newline="", encoding="utf-8-sig") as handle:
+        first_line = handle.readline()
+        if not first_line:
+            raise ValueError("samples file is empty")
+        delimiter = "\t" if "\t" in first_line else "," if "," in first_line else None
+        if delimiter is None:
+            raise ValueError("samples file must be tab- or comma-delimited")
+        handle.seek(0)
+        reader = csv.DictReader(handle, delimiter=delimiter)
+        headers = {header.strip().lower() for header in (reader.fieldnames or [])}
+        missing = set(SAMPLE_COLUMNS) - headers
+        if missing:
+            raise ValueError("missing required column(s): " + ", ".join(sorted(missing)))
+
+        records = []
+        sample_names = set()
+        for line_number, row in enumerate(reader, start=2):
+            if not row or not any(_empty_to_none(value) for value in row.values()):
+                continue
+            normalized = {
+                key.strip().lower(): _empty_to_none(value)
+                for key, value in row.items() if key is not None
+            }
+            try:
+                sample = _sample_output_name(normalized.get("sample"))
+            except ValueError as error:
+                raise ValueError(f"line {line_number}: {error}") from error
+            if sample in sample_names:
+                raise ValueError(f"line {line_number}: duplicate sample name '{sample}'")
+            sample_names.add(sample)
+
+            species = normalized.get("species")
+            if species not in SPECIES_CHOICES:
+                allowed = ", ".join(SPECIES_CHOICES)
+                raise ValueError(f"line {line_number}: species must be one of: {allowed}")
+
+            record = {
+                "sample": sample,
+                "species": species,
+                "forward": normalized.get("r1"),
+                "reverse": normalized.get("r2"),
+                "nanopore": normalized.get("ont"),
+                "pacbio": normalized.get("pacbio"),
+                "genome": normalized.get("assembly"),
+            }
+            if bool(record["forward"]) != bool(record["reverse"]):
+                raise ValueError(f"line {line_number}: r1 and r2 must be provided together")
+            if record["nanopore"] and record["pacbio"]:
+                raise ValueError(f"line {line_number}: ONT and PacBio are mutually exclusive")
+            if record["genome"] and any(record[key] for key in ("forward", "reverse", "nanopore", "pacbio")):
+                raise ValueError(f"line {line_number}: assembly cannot be combined with read inputs")
+            if not record["genome"] and not record["forward"] and not record["nanopore"] and not record["pacbio"]:
+                raise ValueError(f"line {line_number}: provide reads or an assembly")
+
+            for key in ("forward", "reverse", "nanopore", "pacbio", "genome"):
+                if record[key] and not Path(record[key]).is_absolute():
+                    record[key] = str(manifest.parent / record[key])
+            records.append(record)
+
+    if not records:
+        raise ValueError("samples file has no sample rows")
+    return records
+
+
+def validate_sample_args(args):
     if not args.sample or not args.outdir or not args.species:
-        print("Error: --sample, --outdir y --species son obligatorios en modo análisis.\n"
-              "Si quieres instalar las bases de datos, usa: bga_pipeline --install_db --outdir <carpeta>")
-        sys.exit(1)
-
+        raise ValueError("--sample, --outdir and --species are required in analysis mode")
+    _sample_output_name(args.sample)
     if args.nanopore and args.pacbio:
-        print("Error: --nanopore y --pacbio son mutuamente excluyentes.")
-        sys.exit(1)
+        raise ValueError("--nanopore and --pacbio are mutually exclusive")
+    if bool(args.forward) != bool(args.reverse):
+        raise ValueError("--forward and --reverse must be provided together")
+    if args.genome and any((args.forward, args.reverse, args.nanopore, args.pacbio)):
+        raise ValueError("--genome cannot be combined with read inputs")
 
+
+def run_sample(args):
+    """Run every analysis module for one fully validated sample."""
+    validate_sample_args(args)
     os.makedirs(args.outdir, exist_ok=True)
     log_file_path = os.path.join(args.outdir, f"{args.sample}_pipeline.log")
-
-    # ----------------------------
-    # Selección de modo de ejecución
-    # ----------------------------
     long_reads = args.nanopore or args.pacbio
     long_reads_type = "nanopore" if args.nanopore else "pacbio" if args.pacbio else None
     args.long_reads = long_reads
     args.long_reads_type = long_reads_type
 
     if args.genome:
-        # Caso 4: genoma ensamblado → crear carpeta assembly y copiar archivo
         assembly_dir = os.path.join(args.outdir, "assembly")
         os.makedirs(assembly_dir, exist_ok=True)
-
-        target_fasta = os.path.join(assembly_dir, f"{args.sample}.fasta")
-        shutil.copy(args.genome, target_fasta)
-        assembly_fasta = target_fasta
+        assembly_fasta = os.path.join(assembly_dir, f"{args.sample}.fasta")
+        shutil.copy(args.genome, assembly_fasta)
         print(f"[INFO] Using pre-assembled genome. Copied to: {assembly_fasta}")
-
-    elif args.forward and args.reverse and not long_reads:
-        qc_runner = QualityControl(args)
-        qc_forward, qc_reverse = qc_runner.run(log_file_path)
-        assembly_runner = Assembly(args, qc_forward, qc_reverse)
-        assembly_fasta = assembly_runner.run(log_file_path)
-
-    elif args.forward and args.reverse and long_reads:
-        qc_runner = QualityControl(args)
-        qc_forward, qc_reverse = qc_runner.run(log_file_path)
-        assembly_runner = Assembly(
-            args,
-            qc_forward,
-            qc_reverse,
-            long_reads_type=long_reads_type
-        )
-        assembly_fasta = assembly_runner.run(log_file_path)
-
-    elif long_reads and not args.forward and not args.reverse:
-        qc_runner = QualityControl(args)
-        qc_runner.run(log_file_path)
-        assembly_runner = Assembly(
-            args,
-            long_reads_type=long_reads_type
-        )
-        assembly_fasta = assembly_runner.run(log_file_path)
-
+    elif args.forward and args.reverse:
+        qc_forward, qc_reverse = QualityControl(args).run(log_file_path)
+        assembly_fasta = Assembly(args, qc_forward, qc_reverse, long_reads_type=long_reads_type).run(log_file_path)
+    elif long_reads:
+        QualityControl(args).run(log_file_path)
+        assembly_fasta = Assembly(args, long_reads_type=long_reads_type).run(log_file_path)
     else:
-        print(
-            "Error: combinación de entradas inválida.\n"
-            "Use uno de:\n"
-            "  --forward R1 --reverse R2                    (short reads)\n"
-            "  --nanopore ONT-file                       (Nanopore long reads)\n"
-            "  --pacbio PacBio-file                          (PacBio long reads)\n"
-            "  --forward R1 --reverse R2 --nanopore ONT-file    (hybrid ONT)\n"
-            "  --forward R1 --reverse R2 --pacbio PacBio-file       (hybrid PacBio)\n"
-            "  --genome FASTA                              (assembled genome)\n"
-        )
-        sys.exit(1)
+        raise ValueError("provide paired Illumina reads, ONT, PacBio, hybrid reads, or an assembly")
 
-    # ----------------------------
-    # Ejecución de los módulos principales
-    # ----------------------------
-    metrics_runner = Metrics(args, assembly_fasta)
-    metrics_runner.run(log_file_path)
-
-    taxonomy_runner = Taxonomy()
-    taxonomy_runner.run_fastani(args, log_file_path)
-
-    annotation_dir = None
+    Metrics(args, assembly_fasta).run(log_file_path)
+    Taxonomy().run_fastani(args, log_file_path)
     if not args.skip_annotation:
-        annotation_dir = run_annotation(args)
+        run_annotation(args)
     else:
         print("[Annotation] Module skipped by user (--skip_annotation)")
-
     run_resistome(args)
     run_virulence(args)
 
-    # ----------------------------
-    # Plasmid analysis (MOB-suite)
-    # ----------------------------
     plasmid_results = None
     if not args.skip_plasmid:
         plasmid_results = run_plasmid_analysis(args, assembly_fasta, log_file_path)
     else:
         print("[Plasmid] Analysis skipped by user (--skip_plasmid)")
+    generate_reports(args, plasmid_results)
 
-    # ----------------------------
-    # Reporte final (TSV + HTML)
-    # ----------------------------
+
+def generate_reports(args, plasmid_results):
+    """Generate the existing TSV/HTML reports and their module-status summary."""
     print("[INFO] Generating summary reports (TSV and HTML)...")
-
-    # Ruta del TSV final
-    tsv_report_path = os.path.join(args.outdir, f"{args.sample}_final_report.tsv")
-
-    # Detectar automáticamente el estado de cada módulo
+    outdir, sample = args.outdir, args.sample
     module_status = {}
-
-    # 1. Assembly
-    assembly_dir = os.path.join(args.outdir, "assembly")
-    if os.path.exists(os.path.join(assembly_dir, f"{args.sample}.fasta")):
-        module_status["Assembly"] = "ok"
-    elif os.path.exists(assembly_dir):
-        module_status["Assembly"] = "failed"
-    else:
-        module_status["Assembly"] = "skipped"
-
-    # 2. Genome Quality (CheckM2)
-    checkm_path = os.path.join(args.outdir, "metrics", "checkm2_output", "quality_report.tsv")
-    if os.path.exists(checkm_path):
-        module_status["Genome Quality (CheckM2)"] = "ok"
-    elif os.path.exists(os.path.join(args.outdir, "metrics")):
-        module_status["Genome Quality (CheckM2)"] = "failed"
-    else:
-        module_status["Genome Quality (CheckM2)"] = "skipped"
-
-    # 3. Taxonomy (FastANI)
-    fastani_summary = os.path.join(args.outdir, "taxonomy", "fastani_summary.tsv")
-    if os.path.exists(fastani_summary):
-        module_status["Taxonomic Assignment"] = "ok"
-    elif os.path.exists(os.path.join(args.outdir, "taxonomy")):
-        module_status["Taxonomic Assignment"] = "failed"
-    else:
-        module_status["Taxonomic Assignment"] = "skipped"
-
-    # 4. Annotation (Bakta)
-    bakta_dir = os.path.join(args.outdir, "annotation")
-    if os.path.exists(os.path.join(bakta_dir, f"{args.sample}.gbff")) or \
-       os.path.exists(os.path.join(bakta_dir, "bakta_results.tsv")):
-        module_status["Genome Annotation"] = "ok"
-    elif os.path.exists(bakta_dir):
-        module_status["Genome Annotation"] = "failed"
-    else:
-        module_status["Genome Annotation"] = "skipped"
-
-    # 5. Resistome
-    resistome_summary = os.path.join(args.outdir, "resistome", "resistome_summary.tsv")
-    if os.path.exists(resistome_summary):
-        module_status["Resistome Analysis"] = "ok"
-    elif os.path.exists(os.path.join(args.outdir, "resistome")):
-        module_status["Resistome Analysis"] = "failed"
-    else:
-        module_status["Resistome Analysis"] = "skipped"
-
-    # 6. Virulence
-    virulence_dir = os.path.join(args.outdir, "virulence")
-    virulence_annotated = os.path.join(virulence_dir, f"{args.sample}_virulence_annotated.tsv")
-    virulence_blast = os.path.join(virulence_dir, f"{args.sample}_virulence_blast.tsv")
-    if args.species == "klebsiella":
-        module_status["Virulence Factors"] = "not_applicable"
-    elif os.path.exists(virulence_annotated) or os.path.exists(virulence_blast):
-        module_status["Virulence Factors"] = "ok"
-    elif os.path.exists(virulence_dir):
-        module_status["Virulence Factors"] = "failed"
-    else:
-        module_status["Virulence Factors"] = "skipped"
-
-    # 7. Plasmid Analysis
-    plasmid_dir = os.path.join(args.outdir, "plasmids")
-    if args.skip_plasmid:
-        module_status["Plasmid Analysis"] = "skipped"
-    elif plasmid_results:
-        module_status["Plasmid Analysis"] = "ok"
-    elif os.path.exists(plasmid_dir):
-        module_status["Plasmid Analysis"] = "failed"
-    else:
-        module_status["Plasmid Analysis"] = "skipped"
-
-    # 8. Sample overview
+    assembly_dir = os.path.join(outdir, "assembly")
+    module_status["Assembly"] = "ok" if os.path.exists(os.path.join(assembly_dir, f"{sample}.fasta")) else "failed" if os.path.exists(assembly_dir) else "skipped"
+    checkm_path = os.path.join(outdir, "metrics", "checkm2_output", "quality_report.tsv")
+    module_status["Genome Quality (CheckM2)"] = "ok" if os.path.exists(checkm_path) else "failed" if os.path.exists(os.path.join(outdir, "metrics")) else "skipped"
+    fastani = os.path.join(outdir, "taxonomy", "fastani_summary.tsv")
+    module_status["Taxonomic Assignment"] = "ok" if os.path.exists(fastani) else "failed" if os.path.exists(os.path.join(outdir, "taxonomy")) else "skipped"
+    bakta_dir = os.path.join(outdir, "annotation")
+    module_status["Genome Annotation"] = "ok" if (os.path.exists(os.path.join(bakta_dir, f"{sample}.gbff")) or os.path.exists(os.path.join(bakta_dir, "bakta_results.tsv"))) else "failed" if os.path.exists(bakta_dir) else "skipped"
+    resistome = os.path.join(outdir, "resistome", "resistome_summary.tsv")
+    module_status["Resistome Analysis"] = "ok" if os.path.exists(resistome) else "failed" if os.path.exists(os.path.join(outdir, "resistome")) else "skipped"
+    virulence_dir = os.path.join(outdir, "virulence")
+    virulence_files = (os.path.join(virulence_dir, f"{sample}_virulence_annotated.tsv"), os.path.join(virulence_dir, f"{sample}_virulence_blast.tsv"))
+    module_status["Virulence Factors"] = "not_applicable" if args.species == "klebsiella" else "ok" if any(os.path.exists(path) for path in virulence_files) else "failed" if os.path.exists(virulence_dir) else "skipped"
+    plasmid_dir = os.path.join(outdir, "plasmids")
+    module_status["Plasmid Analysis"] = "skipped" if args.skip_plasmid else "ok" if plasmid_results else "failed" if os.path.exists(plasmid_dir) else "skipped"
     module_status["Sample Overview"] = "ok"
 
-    # Generar el TSV
     try:
         generate_report(args)
-    except Exception as e:
-        print(f"[Report WARNING] No se pudo generar el TSV: {e}")
-
-    # Generar el HTML
-    try:
-        if not os.path.isfile(tsv_report_path):
-            print(f"[Report WARNING] No se encontró el TSV ({tsv_report_path}), se omitirá el reporte HTML.")
-        else:
+        tsv_report_path = os.path.join(outdir, f"{sample}_final_report.tsv")
+        if os.path.isfile(tsv_report_path):
             generate_html_reports(args, tsv_report_path, module_status)
-    except Exception as e:
-        print(f"[Report WARNING] Error al generar el HTML: {e}")
+        else:
+            print(f"[Report WARNING] TSV report not found: {tsv_report_path}")
+    except Exception as error:
+        print(f"[Report WARNING] Could not generate report: {error}")
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Pipeline for bacterial genome analysis")
+    parser.add_argument("--install_db", action="store_true", help="Install external databases and exit")
+    parser.add_argument("--config", help="Path to a custom config.yaml file")
+    parser.add_argument("--samples-file", help="Tab- or comma-delimited manifest for multiple samples")
+    parser.add_argument("--sample", help="Sample name for a single-sample analysis")
+    parser.add_argument("--outdir", help="Output directory (parent directory in --samples-file mode)")
+    parser.add_argument("--species", choices=SPECIES_CHOICES, help="Species type")
+    parser.add_argument("--forward", help="Illumina forward reads (R1)")
+    parser.add_argument("--reverse", help="Illumina reverse reads (R2)")
+    parser.add_argument("--nanopore", help="Nanopore long reads (ONT)")
+    parser.add_argument("--pacbio", help="PacBio long reads")
+    parser.add_argument("--genome", help="Assembled genome in FASTA format")
+    parser.add_argument("--skip_annotation", action="store_true", help="Skip genome annotation output (Bakta)")
+    parser.add_argument("--skip_plasmid", action="store_true", help="Skip plasmid analysis (MOB-suite)")
+    return parser
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+    args.config_data = load_config(args.config)
+    if args.install_db:
+        if args.samples_file:
+            parser.error("--install_db cannot be used with --samples-file")
+        ExternalDB(args.outdir if args.outdir else None, args.config_data).install_all({
+            "VFDB.fas": "https://zenodo.org/records/18444077/files/VFDB.fas?download=1",
+            "vfdb_metadata.tsv": "https://zenodo.org/records/18444077/files/vfdb_metadata.tsv?download=1",
+            "fastani_ref.tar.gz": "https://zenodo.org/records/18444077/files/fastani_ref.tar.gz?download=1",
+        })
+        print("[INFO] Database installation complete. Exiting.")
+        return
+
+    if not args.outdir:
+        parser.error("--outdir is required in analysis mode")
+    if not args.samples_file:
+        try:
+            run_sample(args)
+        except ValueError as error:
+            parser.error(str(error))
+        return
+
+    conflicting = ("sample", "species", "forward", "reverse", "nanopore", "pacbio", "genome")
+    used = [f"--{name}" for name in conflicting if getattr(args, name) is not None]
+    if used:
+        parser.error("--samples-file cannot be combined with per-sample options: " + ", ".join(used))
+    try:
+        records = read_samples_file(args.samples_file)
+    except ValueError as error:
+        parser.error(f"invalid --samples-file: {error}")
+
+    failures = []
+    parent_outdir = Path(args.outdir)
+    for record in records:
+        sample_args = copy.copy(args)
+        for key, value in record.items():
+            setattr(sample_args, key, value)
+        sample_args.outdir = str(parent_outdir / record["sample"])
+        print(f"[INFO] Starting sample '{sample_args.sample}' in {sample_args.outdir}")
+        try:
+            run_sample(sample_args)
+        except Exception as error:
+            failures.append((sample_args.sample, error))
+            print(f"[ERROR] Sample '{sample_args.sample}' failed: {error}", file=sys.stderr)
+
+    if failures:
+        details = "; ".join(f"{sample}: {error}" for sample, error in failures)
+        parser.exit(1, f"[ERROR] {len(failures)} of {len(records)} samples failed: {details}\n")
+    print(f"[INFO] Completed {len(records)} samples successfully.")
 
 
 if __name__ == "__main__":

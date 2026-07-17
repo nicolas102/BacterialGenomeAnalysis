@@ -162,6 +162,31 @@ Multiple Conda environments are intentional: several bioinformatics tools have i
 bga --help
 ```
 
+  🔹 Multiple samples
+
+Create a tab-delimited text file (for example, `samples.tsv`) with this exact
+header. Empty fields can be left blank (or written as `NA`), and the input
+paths may be relative to the location of this file.
+
+```tsv
+sample	species	r1	r2	ONT	PacBio	assembly
+SAMPLE_01	klebsiella	reads/SAMPLE_01_R1.fastq.gz	reads/SAMPLE_01_R2.fastq.gz	NA	NA	NA
+SAMPLE_02	pseudomonas	NA	NA	reads/SAMPLE_02_ONT.fastq.gz	NA	NA
+SAMPLE_03	generic	NA	NA	NA	NA	assemblies/SAMPLE_03.fasta
+```
+
+Run all rows with one command. `--outdir` is the parent directory; every
+sample is written to its own subdirectory (`/results/SAMPLE_01`, etc.).
+`--skip_annotation` and `--skip_plasmid`, if used, apply to every row.
+
+```bash
+bga --samples-file samples.tsv --outdir /results
+```
+
+For each row, provide either a complete `r1`/`r2` pair, `ONT`, `PacBio`, a
+paired-read hybrid with exactly one long-read column, or `assembly`. `ONT` and
+`PacBio` cannot be used together, and `assembly` cannot be combined with reads.
+
 🔹 Illumina short reads
 ```bash
 bga \
