@@ -2,6 +2,7 @@
 import argparse
 import copy
 import csv
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import shutil
 import sys
@@ -11,7 +12,7 @@ from .annotation import run_annotation
 from .assembly import Assembly
 from .config import load_config
 from .externalDB import ExternalDB
-from .html_report import generate_html_reports
+from .html_report import generate_batch_dashboard, generate_html_reports, get_input_type
 from .metrics import Metrics
 from .plasmid import run_plasmid_analysis
 from .qc import QualityControl
@@ -204,11 +205,41 @@ def generate_reports(args, plasmid_results):
         print(f"[Report WARNING] Could not generate report: {error}")
 
 
+def run_batch_sample(base_args, record, parent_outdir):
+    """Execute one manifest row and return a dashboard-ready result."""
+    sample_args = copy.copy(base_args)
+    for key, value in record.items():
+        setattr(sample_args, key, value)
+    sample_args.outdir = str(parent_outdir / record["sample"])
+    print(f"[INFO] Starting sample '{sample_args.sample}' in {sample_args.outdir}")
+    try:
+        run_sample(sample_args)
+        return {
+            "sample": sample_args.sample,
+            "outdir": sample_args.outdir,
+            "status": "completed",
+            "error": "",
+            "input_type": get_input_type(sample_args),
+        }
+    except Exception as error:
+        print(f"[ERROR] Sample '{sample_args.sample}' failed: {error}", file=sys.stderr)
+        return {
+            "sample": sample_args.sample,
+            "outdir": sample_args.outdir,
+            "status": "failed",
+            "error": str(error),
+            "input_type": get_input_type(sample_args),
+        }
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="Pipeline for bacterial genome analysis")
     parser.add_argument("--install_db", action="store_true", help="Install external databases and exit")
     parser.add_argument("--config", help="Path to a custom config.yaml file")
-    parser.add_argument("--samples-file", help="Tab- or comma-delimited manifest for multiple samples")
+    parser.add_argument(
+        "--samples-file", "--sample-file", dest="samples_file",
+        help="Tab- or comma-delimited manifest for multiple samples",
+    )
     parser.add_argument("--sample", help="Sample name for a single-sample analysis")
     parser.add_argument("--outdir", help="Output directory (parent directory in --samples-file mode)")
     parser.add_argument("--species", choices=SPECIES_CHOICES, help="Species type")
@@ -255,22 +286,28 @@ def main():
     except ValueError as error:
         parser.error(f"invalid --samples-file: {error}")
 
-    failures = []
     parent_outdir = Path(args.outdir)
-    for record in records:
-        sample_args = copy.copy(args)
-        for key, value in record.items():
-            setattr(sample_args, key, value)
-        sample_args.outdir = str(parent_outdir / record["sample"])
-        print(f"[INFO] Starting sample '{sample_args.sample}' in {sample_args.outdir}")
-        try:
-            run_sample(sample_args)
-        except Exception as error:
-            failures.append((sample_args.sample, error))
-            print(f"[ERROR] Sample '{sample_args.sample}' failed: {error}", file=sys.stderr)
+    batch_results = []
+    batch_size = 3
+    for start in range(0, len(records), batch_size):
+        batch = records[start:start + batch_size]
+        batch_number = start // batch_size + 1
+        print(f"[INFO] Starting batch {batch_number} with {len(batch)} sample(s).")
+        with ThreadPoolExecutor(max_workers=len(batch)) as executor:
+            futures = [
+                executor.submit(run_batch_sample, args, record, parent_outdir)
+                for record in batch
+            ]
+            for future in as_completed(futures):
+                batch_results.append(future.result())
+        print(f"[INFO] Batch {batch_number} completed.")
+
+    dashboard_path = generate_batch_dashboard(parent_outdir, batch_results)
+    print(f"[INFO] Multi-sample dashboard generated: {dashboard_path}")
+    failures = [result for result in batch_results if result["status"] == "failed"]
 
     if failures:
-        details = "; ".join(f"{sample}: {error}" for sample, error in failures)
+        details = "; ".join(f"{result['sample']}: {result['error']}" for result in failures)
         parser.exit(1, f"[ERROR] {len(failures)} of {len(records)} samples failed: {details}\n")
     print(f"[INFO] Completed {len(records)} samples successfully.")
 

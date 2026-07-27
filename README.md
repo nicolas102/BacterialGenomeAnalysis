@@ -176,12 +176,18 @@ SAMPLE_03	generic	NA	NA	NA	NA	assemblies/SAMPLE_03.fasta
 ```
 
 Run all rows with one command. `--outdir` is the parent directory; every
-sample is written to its own subdirectory (`/results/SAMPLE_01`, etc.).
-`--skip_annotation` and `--skip_plasmid`, if used, apply to every row.
+sample is written to its own subdirectory (`/results/SAMPLE_01`, etc.). The
+pipeline runs up to three samples in parallel, then starts the next batch of up
+to three when the previous batch finishes. `--skip_annotation` and
+`--skip_plasmid`, if used, apply to every row.
 
 ```bash
-bga --samples-file samples.tsv --outdir /results
+bga --sample-file samples.tsv --outdir /results
 ```
+
+`--samples-file` remains available as an equivalent alias. At the end, the
+parent output directory includes `bga_multi_sample_dashboard.html`, with a
+comparison table and links to all individual HTML reports.
 
 For each row, provide either a complete `r1`/`r2` pair, `ONT`, `PacBio`, a
 paired-read hybrid with exactly one long-read column, or `assembly`. `ONT` and
