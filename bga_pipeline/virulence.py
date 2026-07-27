@@ -34,23 +34,23 @@ def run_virulence(args):
     - Pseudomonas / Generic → BLAST contra VFDB + anotación por metadata
     """
 
-    # --- No ejecutar para Klebsiella ---
+    # Kleborate already covers virulence for Klebsiella.
     if args.species and args.species.lower() == "klebsiella":
         print(f"[Virulence] Omitido: Kleborate ya incluye virulencia para {args.sample}.")
         return None
 
     print(f"[Virulence] Iniciando análisis de virulencia para {args.sample}...")
 
-    # --- Directorios ---
+    # Output directories.
     virulence_dir = os.path.join(args.outdir, "virulence")
     os.makedirs(virulence_dir, exist_ok=True)
 
-    # --- Ensamblado ---
+    # Assembly input.
     assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
     if not os.path.exists(assembly_fasta):
         raise FileNotFoundError(f"[Virulence] Ensamblado no encontrado: {assembly_fasta}")
 
-    # --- Paths DB ---
+    # Database paths.
     db_dir = get_database_path(args, "virulence_db")
 
     vfdb_fasta = os.path.join(str(db_dir), "vfdb_core")
@@ -59,12 +59,12 @@ def run_virulence(args):
     if not os.path.exists(vfdb_metadata):
         raise FileNotFoundError("[Virulence] vfdb_metadata.tsv no encontrado")
 
-    # --- Output ---
+    # Output paths.
     blast_out = os.path.join(virulence_dir, f"{args.sample}_virulence_blast.tsv")
     annotated_out = os.path.join(virulence_dir, f"{args.sample}_virulence_annotated.tsv")
     log_file = os.path.join(virulence_dir, "virulence.log")
 
-    # --- Ejecutar BLAST ---
+    # Run BLAST.
     print("[Virulence] Ejecutando BLASTn contra VFDB...")
     blast_cmd = [
         "blastn",
@@ -82,10 +82,10 @@ def run_virulence(args):
 
     print("[Virulence] BLAST finalizado. Procesando resultados...")
 
-    # --- Cargar metadata VFDB ---
+    # Load VFDB metadata.
     vfdb_meta = load_vfdb_metadata(vfdb_metadata)
 
-    # --- Parsear BLAST + anotar ---
+    # Parse and annotate BLAST hits.
     hits = []
 
     with open(blast_out) as f:
@@ -98,7 +98,7 @@ def run_virulence(args):
 
             coverage = (int(length) / int(slen)) * 100
 
-            # Filtros conservadores
+            # Conservative quality filters.
             if float(pident) < 90 or coverage < 60:
                 continue
 
@@ -116,7 +116,7 @@ def run_virulence(args):
                 "Coverage": round(coverage, 2)
             })
 
-    # --- Escribir salida anotada ---
+    # Write the annotated output.
     if hits:
         with open(annotated_out, "w", newline="") as out:
             writer = csv.DictWriter(out, fieldnames=hits[0].keys(), delimiter="\t")

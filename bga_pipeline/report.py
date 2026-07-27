@@ -28,7 +28,7 @@ def get_read_stats(fastq_path, sample_reads=10000):
         with open_text_auto(fastq_path) as f:
             for i, line in enumerate(f):
                 total_lines += 1
-                # Solo las líneas 2 de cada bloque (secuencia)
+                # Only sequence lines (the second line of each FASTQ record).
                 if i % 4 == 1 and len(read_lengths) < sample_reads:
                     read_lengths.append(len(line.strip()))
 
@@ -54,7 +54,7 @@ def generate_report(args):
 
     print(f"[Report] Generando reporte integrado para {sample}...")
 
-    # ==== 1️⃣ ARCHIVOS BASE ====
+    # ==== 1. Input files ====
     assembly_fasta = os.path.join(outdir, "assembly", f"{sample}.fasta")
     metrics_file = os.path.join(outdir, "metrics", "checkm2_output", "quality_report.tsv")
     fastani_file = os.path.join(outdir, "taxonomy", "fastani_summary.tsv")
@@ -65,11 +65,11 @@ def generate_report(args):
     vir_file = os.path.join(outdir, "virulence", f"{sample}_virulence_annotated.tsv")
     plasmid_report = os.path.join(outdir, "plasmids", "mob_recon", "contig_report.txt")
 
-    # ==== 2️⃣ MÉTRICAS ENSAMBLADO ====
+    # ==== 2. Assembly metrics ====
     genome_size = num_contigs = mean_len = longest = shortest = n50 = coverage = "FAIL"
 
     try:
-        # --- Leer el ensamblado (.fasta o .fasta.gz) ---
+        # Read the assembly (.fasta or .fasta.gz).
         contig_lengths = []
         with open_text_auto(assembly_fasta) as f:
             seq = ""
@@ -89,7 +89,7 @@ def generate_report(args):
         longest = max(contig_lengths)
         shortest = min(contig_lengths)
 
-        # Calcular N50
+        # Calculate N50.
         sorted_lens = sorted(contig_lengths, reverse=True)
         csum = 0
         half = genome_size / 2
@@ -99,7 +99,7 @@ def generate_report(args):
                 n50 = l
                 break
 
-        # --- Calcular cobertura promedio ---
+        # Calculate average coverage.
         total_bases = 0
         if args.forward and os.path.exists(args.forward):
             fwd_reads, fwd_len = get_read_stats(args.forward)
@@ -114,7 +114,7 @@ def generate_report(args):
     except Exception as e:
         print(f"[Report WARNING] No se pudo calcular métricas de ensamblado: {e}")
 
-    # ==== 3️⃣ COMPLETENESS / CONTAMINATION ====
+    # ==== 3. Completeness and contamination ====
     completeness = contamination = "FAIL"
     try:
         with open(metrics_file) as f:
@@ -128,7 +128,7 @@ def generate_report(args):
     except FileNotFoundError:
         print(f"[Report WARNING] No se encontró: {metrics_file}")
 
-    # ==== 4️⃣ TAXONOMÍA (FastANI) ====
+    # ==== 4. Taxonomy (FastANI) ====
     tax_class = ani_estimate = "FAIL"
     try:
         with open(fastani_file) as f:
@@ -140,7 +140,7 @@ def generate_report(args):
     except Exception as e:
         print(f"[Report WARNING] Error leyendo FastANI: {e}")
 
-    # ==== 5️⃣ MLST / KLEBORATE ====
+    # ==== 5. MLST / Kleborate ====
     st = "FAIL"
     genes = ["FAIL"] * 7
     mlst_profile = "FAIL"
@@ -189,7 +189,7 @@ def generate_report(args):
     except Exception as e:
         print(f"[Report WARNING] MLST/Kleborate error: {e}")
 
-    # ==== 6️⃣ ANOTACIÓN (bakta .txt) ====
+    # ==== 6. Annotation (Bakta .txt) ====
 
     annotation_fields = []
     annotation_values = []
@@ -249,7 +249,7 @@ def generate_report(args):
             crispr, sorfs, gaps, oric, oriv, orit
         ]
 
-    # ==== 6️⃣.5️⃣ PLÁSMIDOS (MOB-suite) ====
+    # ==== 6.5. Plasmids (MOB-suite) ====
 
     plasmid_fields = []
     plasmid_values = []
@@ -313,7 +313,7 @@ def generate_report(args):
             plasmid_mpf_types, plasmid_circular
         ]
 
-    # ==== 7️⃣ RESISTOMA ====
+    # ==== 7. Resistome ====
     resistome_data = defaultdict(str)
     if module.lower() == "klebsiella":
         try:
@@ -349,7 +349,7 @@ def generate_report(args):
         except Exception as e:
             print(f"[Report WARNING] Error leyendo AMRFinder: {e}")
 
-    # ==== 8️⃣ VIRULOMA ====
+    # ==== 8. Virulence ====
     virulence_data = defaultdict(str)
 
     if module.lower() == "klebsiella":
@@ -382,7 +382,7 @@ def generate_report(args):
                         if gene != "NA":
                             categories[cat].add(gene)
 
-                # Guardar como columnas comparables
+                # Store categories as comparable columns.
                 for cat, gene in categories.items():
                     virulence_data[f"Virulence_{cat}"] = ";".join(sorted(gene))
                     virulence_data[f"Virulence_{cat}_count"] = len(gene)
@@ -390,7 +390,7 @@ def generate_report(args):
         except Exception as e:
             print(f"[Report WARNING] Error leyendo viruloma anotado: {e}")
 
-    # ==== 9️⃣ CREAR REPORTE ====
+    # ==== 9. Write report ====
     report_file = os.path.join(outdir, f"{sample}_final_report.tsv")
 
     if module.lower() == "klebsiella":
@@ -405,7 +405,7 @@ def generate_report(args):
         *gene_headers
     ]
 
-    # Agregar MLST profile solo para pseudomonas/generic
+    # Add the MLST profile only for Pseudomonas or generic mode.
     if module.lower() in ["pseudomonas", "generic"]:
         headers.append("MLST profile")
 
@@ -414,7 +414,7 @@ def generate_report(args):
     headers.extend(sorted(resistome_data.keys()))
     headers.extend(sorted(virulence_data.keys()))
 
-    # Solo nombre del archivo sin ruta ni extensión
+    # Keep only the input filename without its path or extension.
     file_used = (args.forward or getattr(args, "nanopore", None)
             or getattr(args, "pacbio", None)
             or args.genome

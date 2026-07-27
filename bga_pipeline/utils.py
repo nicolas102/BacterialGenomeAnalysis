@@ -1,12 +1,12 @@
 import os
 from pathlib import Path
 
-# Ruta al paquete modules/
+# Package directory.
 PACKAGE_ROOT = Path(__file__).resolve().parent
 
-# Ruta al root del proyecto (BacterialGenomeAnalysis/)
+# Project root directory (BacterialGenomeAnalysis/).
 PROJECT_ROOT = PACKAGE_ROOT.parent
 
-# Ruta base de bases de datos
+# Base path for external databases.
 DATA_DB = PROJECT_ROOT / "data" / "db"
 

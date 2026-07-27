@@ -46,7 +46,7 @@ class QualityControl:
             with open(log_file_path, "a") as log_file:
                 subprocess.run(trimmomatic_cmd, check=True, stdout=log_file, stderr=log_file)
 
-            # Eliminar unpaired
+            # Remove unpaired reads.
             for f in ["forward_unpaired.fastq.gz", "reverse_unpaired.fastq.gz"]:
                 path = os.path.join(self.outdir, f)
                 if os.path.exists(path):

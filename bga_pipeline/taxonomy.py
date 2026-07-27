@@ -30,18 +30,18 @@ class Taxonomy:
         Si --species es pseudomonas o generic, también ejecuta MLST.
         """
 
-        # === Definir rutas ===
+        # Define paths.
         assembly_file = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
         taxonomy_dir = os.path.join(args.outdir, "taxonomy")
         os.makedirs(taxonomy_dir, exist_ok=True)
 
-        # === Archivos de salida ===
+        # Define output files.
         ref_list = generate_fastani_id_file(args)
         fastani_output = os.path.join(taxonomy_dir, "fastani_results.txt")
         summary_output = os.path.join(taxonomy_dir, "fastani_summary.tsv")
         fastani_threads = str(get_resource(args, "fastani_threads", default=8))
 
-        # === Comando FastANI ===
+        # Build the FastANI command.
         cmd_fastani = [
             "fastANI",
             "-q", assembly_file,
@@ -59,7 +59,7 @@ class Taxonomy:
                 print(f"[Error] FastANI failed. Check log file: {log_file_path}")
                 return None, None
 
-        # === Procesar resultados de FastANI ===
+        # Process FastANI results.
         best_hit = None
         best_identity = -1.0
         total_identity = 0.0
@@ -90,7 +90,7 @@ class Taxonomy:
 
         print(f"[Taxonomy] FastANI summary saved as: {summary_output}")
 
-        # === Ejecutar MLST solo para pseudomonas o generic ===
+        # Run MLST only for Pseudomonas or generic mode.
         mlst_summary = None
 
         if args.species.lower() in ["pseudomonas", "generic"]:
@@ -114,7 +114,7 @@ class Taxonomy:
                 try:
                     subprocess.run(cmd_mlst, stdout=log_file, stderr=log_file, check=True)
 
-                    # === Procesar archivo mlst_full.tsv ===
+                    # Process the mlst_full.tsv file.
                     if os.path.exists(mlst_raw_output):
 
                         with open(mlst_raw_output) as f:
@@ -127,10 +127,10 @@ class Taxonomy:
                         st = data.get("ST", "NA")
                         alleles_raw = data.get("ALLELES", "")
 
-                        # Convertir alelos separados por ; a lista
+                        # Convert semicolon-delimited alleles to a list.
                         genes = alleles_raw.split(";") if alleles_raw else []
 
-                        # Guardar formato simplificado para report.py
+                        # Write the simplified format consumed by report.py.
                         with open(mlst_summary, "w") as out:
                             out.write("Species\tST\tGenes\n")
                             out.write(f"{scheme}\t{st}\t{' '.join(genes)}\n")

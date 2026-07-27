@@ -189,6 +189,47 @@ bga --sample-file samples.tsv --outdir /results
 parent output directory includes `bga_multi_sample_dashboard.html`, with a
 comparison table and links to all individual HTML reports.
 
+  🔹 Create a dashboard from existing individual reports
+
+To compare reports generated in separate runs, create a tab-delimited manifest
+with `sample` and `report_tsv` columns. TSV paths may be relative to the
+manifest location.
+
+```tsv
+sample	report_tsv
+KPN_assembly	/mnt/d/Proyectos/genomes/Benchmarking/TestBenchmarking/TSV/KPN_assembly_final_report.tsv
+Pae_assembly	/mnt/d/Proyectos/genomes/Benchmarking/TestBenchmarking/TSV/Pae_assembly_final_report.tsv
+```
+
+Then create the consolidated dashboard without rerunning the analyses:
+
+```bash
+bga --generate-multi-dashboard existing_reports.tsv --outdir /results/dashboard
+```
+
+The dashboard includes species-specific comparisons for Assembly/QC, taxonomy,
+resistome and virulence, plus filters by sample name and species mode. Both the
+individual and multi-sample reports share the same light/dark theme.
+
+If the individual HTML report is stored outside the TSV directory, add an
+optional `report_html` column with its path. Otherwise, the dashboard shows
+`Not available` instead of a broken report link.
+
+For `--sample-file`, the default `--execution-profile laptop` runs one sample
+at a time to avoid RAM contention. Use the HPC profile to process batches of up
+to three samples, or select an explicit limit after validating the resources:
+
+```bash
+# Conservative laptop execution (default)
+bga --sample-file samples.tsv --outdir /results --execution-profile laptop
+
+# HPC batches of up to three samples
+bga --sample-file samples.tsv --outdir /results --execution-profile hpc
+
+# For a laptop that has been validated for two concurrent samples
+bga --sample-file samples.tsv --outdir /results --max-parallel-samples 2
+```
+
 For each row, provide either a complete `r1`/`r2` pair, `ONT`, `PacBio`, a
 paired-read hybrid with exactly one long-read column, or `assembly`. `ONT` and
 `PacBio` cannot be used together, and `assembly` cannot be combined with reads.

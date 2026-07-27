@@ -16,21 +16,21 @@ def main():
 
     print("\n🧬 BacterialGenomeAnalysis – Instalación automática\n")
 
-    # 1️⃣ Verificar dependencias mínimas
+    # 1. Check minimum dependencies.
     print("🔎 Verificando dependencias...")
     check_binary("conda")
 
-    # mamba es preferido, pero no obligatorio
+    # Mamba is preferred but not required.
     mamba_available = shutil.which("mamba") is not None
     manager = "mamba" if mamba_available else "conda"
 
     print(f"✔ Usando gestor de entornos: {manager}")
 
-    # 2️⃣ Crear entorno principal del pipeline
+    # 2. Create the main pipeline environment.
     print("\n📦 Creando entorno principal BGA...")
     run(f"{manager} env create -f environment.yml")
 
-    # 3️⃣ Entorno Bakta (versión fijada + Diamond downgrade)
+    # 3. Bakta environment (pinned version and Diamond downgrade).
     print("\n🧬 Creando entorno bakta_env (bakta 1.12.0 + pyhmmer 0.12.0)...")
     run(
         f"{manager} create -y -n bakta_env "
@@ -38,7 +38,7 @@ def main():
         "bakta=1.12.0 pyhmmer=0.12.0"
     )
 
-    # 4️⃣ Entorno MLST
+    # 4. MLST environment.
     print("\n🧬 Creando entorno mlst_env...")
     run(
         f"{manager} create -y -n mlst_env "
@@ -46,7 +46,7 @@ def main():
         "mlst"
     )
 
-    # 5️⃣ Entorno MOB-suite
+    # 5. MOB-suite environment.
     print("\n🧬 Creando entorno mob_suite_env...")
     run(
         f"{manager} create -y -n mob_suite_env "
@@ -54,7 +54,7 @@ def main():
         "mob_suite=3.1.9"
     )
 
-    # 6️⃣ Mensaje final claro para el usuario
+    # 6. Final user-facing message.
     print("\n✅ Instalación completada con éxito\n")
     print("👉 Para comenzar:")
     print("   conda activate BGA\n")

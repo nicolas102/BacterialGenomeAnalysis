@@ -118,6 +118,85 @@ def read_samples_file(samples_file):
     return records
 
 
+def read_dashboard_manifest(manifest_file):
+    """Read a TSV/CSV manifest containing ``sample`` and ``report_tsv`` columns."""
+    manifest = Path(manifest_file).expanduser().resolve()
+    if not manifest.is_file():
+        raise ValueError(f"dashboard manifest does not exist or is not a file: {manifest}")
+
+    with manifest.open(newline="", encoding="utf-8-sig") as handle:
+        first_line = handle.readline()
+        if not first_line:
+            raise ValueError("dashboard manifest is empty")
+        delimiter = "\t" if "\t" in first_line else "," if "," in first_line else None
+        if delimiter is None:
+            raise ValueError("dashboard manifest must be tab- or comma-delimited")
+        handle.seek(0)
+        reader = csv.DictReader(handle, delimiter=delimiter)
+        headers = {header.strip().lower() for header in (reader.fieldnames or [])}
+        missing = {"sample", "report_tsv"} - headers
+        if missing:
+            raise ValueError("missing required column(s): " + ", ".join(sorted(missing)))
+
+        records = []
+        names = set()
+        for line_number, row in enumerate(reader, start=2):
+            normalized = {
+                key.strip().lower(): _empty_to_none(value)
+                for key, value in row.items() if key is not None
+            }
+            if not any(normalized.values()):
+                continue
+            try:
+                sample = _sample_output_name(normalized.get("sample"))
+            except ValueError as error:
+                raise ValueError(f"line {line_number}: {error}") from error
+            if sample in names:
+                raise ValueError(f"line {line_number}: duplicate sample name '{sample}'")
+            report_tsv = normalized.get("report_tsv")
+            if not report_tsv:
+                raise ValueError(f"line {line_number}: report_tsv is required")
+            report_path = Path(report_tsv)
+            if not report_path.is_absolute():
+                report_path = manifest.parent / report_path
+            report_html = normalized.get("report_html")
+            if report_html:
+                html_path = Path(report_html)
+                if not html_path.is_absolute():
+                    html_path = manifest.parent / html_path
+                report_html = str(html_path)
+            names.add(sample)
+            records.append({
+                "sample": sample,
+                "report_tsv": str(report_path),
+                "report_html": report_html,
+            })
+
+    if not records:
+        raise ValueError("dashboard manifest has no sample rows")
+    return records
+
+
+def build_dashboard_results(manifest_records):
+    """Convert existing report paths into the structure used by the dashboard."""
+    results = []
+    for record in manifest_records:
+        report_path = Path(record["report_tsv"])
+        report_html = Path(record["report_html"]) if record.get("report_html") else report_path.with_name(
+            f"{record['sample']}_report.html"
+        )
+        results.append({
+            "sample": record["sample"],
+            "outdir": str(report_path.parent),
+            "report_tsv": str(report_path),
+            "report_link": report_html.resolve().as_uri() if report_html.is_file() else "",
+            "status": "completed" if report_path.is_file() else "failed",
+            "error": "" if report_path.is_file() else f"TSV report not found: {report_path}",
+            "input_type": "Existing individual report",
+        })
+    return results
+
+
 def validate_sample_args(args):
     if not args.sample or not args.outdir or not args.species:
         raise ValueError("--sample, --outdir and --species are required in analysis mode")
@@ -240,6 +319,18 @@ def build_parser():
         "--samples-file", "--sample-file", dest="samples_file",
         help="Tab- or comma-delimited manifest for multiple samples",
     )
+    parser.add_argument(
+        "--generate-multi-dashboard", "--generate_multi_dash", dest="dashboard_manifest",
+        help="Build a multi-sample dashboard from a sample/report_tsv manifest",
+    )
+    parser.add_argument(
+        "--execution-profile", choices=("laptop", "hpc"), default="laptop",
+        help="Multi-sample execution profile: laptop runs one sample at a time; hpc runs up to three",
+    )
+    parser.add_argument(
+        "--max-parallel-samples", type=int, choices=(1, 2, 3),
+        help="Override the profile concurrency limit for --samples-file (1, 2, or 3)",
+    )
     parser.add_argument("--sample", help="Sample name for a single-sample analysis")
     parser.add_argument("--outdir", help="Output directory (parent directory in --samples-file mode)")
     parser.add_argument("--species", choices=SPECIES_CHOICES, help="Species type")
@@ -258,8 +349,8 @@ def main():
     args = parser.parse_args()
     args.config_data = load_config(args.config)
     if args.install_db:
-        if args.samples_file:
-            parser.error("--install_db cannot be used with --samples-file")
+        if args.samples_file or args.dashboard_manifest:
+            parser.error("--install_db cannot be used with multi-sample dashboard options")
         ExternalDB(args.outdir if args.outdir else None, args.config_data).install_all({
             "VFDB.fas": "https://zenodo.org/records/18444077/files/VFDB.fas?download=1",
             "vfdb_metadata.tsv": "https://zenodo.org/records/18444077/files/vfdb_metadata.tsv?download=1",
@@ -270,6 +361,20 @@ def main():
 
     if not args.outdir:
         parser.error("--outdir is required in analysis mode")
+    if args.samples_file and args.dashboard_manifest:
+        parser.error("--samples-file cannot be used with --generate-multi-dashboard")
+    if args.dashboard_manifest:
+        conflicting = ("sample", "species", "forward", "reverse", "nanopore", "pacbio", "genome")
+        used = [f"--{name}" for name in conflicting if getattr(args, name) is not None]
+        if used:
+            parser.error("--generate-multi-dashboard cannot be combined with per-sample options: " + ", ".join(used))
+        try:
+            dashboard_records = read_dashboard_manifest(args.dashboard_manifest)
+        except ValueError as error:
+            parser.error(f"invalid dashboard manifest: {error}")
+        dashboard_path = generate_batch_dashboard(Path(args.outdir), build_dashboard_results(dashboard_records))
+        print(f"[INFO] Multi-sample dashboard generated: {dashboard_path}")
+        return
     if not args.samples_file:
         try:
             run_sample(args)
@@ -288,7 +393,12 @@ def main():
 
     parent_outdir = Path(args.outdir)
     batch_results = []
-    batch_size = 3
+    default_workers = 1 if args.execution_profile == "laptop" else 3
+    batch_size = args.max_parallel_samples or default_workers
+    print(
+        f"[INFO] Multi-sample profile: {args.execution_profile}; "
+        f"running up to {batch_size} sample(s) concurrently."
+    )
     for start in range(0, len(records), batch_size):
         batch = records[start:start + batch_size]
         batch_number = start // batch_size + 1

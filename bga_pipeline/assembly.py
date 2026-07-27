@@ -10,7 +10,7 @@ class Assembly:
         self.args = args
         self.qc_forward = qc_forward
         self.qc_reverse = qc_reverse
-        self.long_reads_type = long_reads_type  # "nanopore" o "pacbio"
+        self.long_reads_type = long_reads_type  # "nanopore" or "pacbio"
         self.outdir = os.path.join(args.outdir, "assembly")
 
     def run(self, log_file_path):
@@ -28,7 +28,7 @@ class Assembly:
             default=1000
         ))
 
-        # Caso híbrido (short + long)
+        # Hybrid assembly (short and long reads).
         if self.qc_forward and self.qc_reverse and self.long_reads_type:
             print(f"[Assembly] Running hybrid assembly (SPAdes) for {self.args.sample}...")
 
@@ -46,7 +46,7 @@ class Assembly:
 
             assembly_file = os.path.join(self.outdir, "contigs.fasta")
 
-        # Caso solo short reads
+        # Short-read-only assembly.
         elif self.qc_forward and self.qc_reverse and not self.long_reads_type:
             print(f"[Assembly] Running short-read assembly (SPAdes) for {self.args.sample}...")
             cmd = [
@@ -57,7 +57,7 @@ class Assembly:
             ]
             assembly_file = os.path.join(self.outdir, "contigs.fasta")
 
-        # Caso solo long reads
+        # Long-read-only assembly.
         elif self.long_reads_type and not (self.qc_forward and self.qc_reverse):
             print(f"[Assembly] Running long-read assembly (Flye) for {self.args.sample}...")
 
@@ -77,18 +77,18 @@ class Assembly:
         else:
             raise ValueError("[Assembly] Invalid input combination for assembly.")
 
-        # Ejecutar ensamblaje
+        # Run the assembler.
         with open(log_file_path, "a") as log_file:
             subprocess.run(cmd, check=True, stdout=log_file, stderr=log_file)
 
-        # Verificar salida del ensamblador
+        # Verify the expected assembler output.
         if not os.path.exists(assembly_file):
             raise FileNotFoundError(f"[Assembly] Expected output not found: {assembly_file}")
 
-        # Renombrar ensamblaje bruto
+        # Rename the raw assembly.
         shutil.move(assembly_file, raw_assembly)
 
-        # Filtrar contigs <1000 pb con BBMap reformat
+        # Filter contigs shorter than 1,000 bp with BBMap reformat.
         print(f"[Assembly] Filtering contigs <1000 bp with BBMap for {self.args.sample}...")
         bbmap_cmd = [
             "reformat.sh",

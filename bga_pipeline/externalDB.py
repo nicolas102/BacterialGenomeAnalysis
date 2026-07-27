@@ -21,13 +21,13 @@ class ExternalDB:
         else:
             self.base_dir = os.path.join(base_dir, "data", "db")
 
-        # Subcarpetas
+        # Database subdirectories.
         self.virulence_dir = os.path.join(self.base_dir, "virulence_db")
         self.fastani_dir   = os.path.join(self.base_dir, "fastani_db")
         self.bakta_dir     = os.path.join(self.base_dir, "bakta")
         self.checkm2_dir = os.path.join(self.base_dir, "checkm2_db")
 
-        # Crear directorios
+        # Create database directories.
         os.makedirs(self.virulence_dir, exist_ok=True)
         os.makedirs(self.fastani_dir, exist_ok=True)
         os.makedirs(self.bakta_dir, exist_ok=True)
@@ -158,7 +158,7 @@ class ExternalDB:
         except subprocess.CalledProcessError:
             print("[DB] WARNING: No se pudo actualizar AMRFinderPlus. Continuando...")
 
-        # 🔥 LIMPIEZA
+        # Remove stale or corrupted download artifacts.
         for fname in os.listdir(self.bakta_dir):
             if fname.startswith("db-light"):
                 path = os.path.join(self.bakta_dir, fname)
@@ -168,7 +168,7 @@ class ExternalDB:
                 else:
                     os.remove(path)
 
-        # Bakta DB
+        # Bakta database.
         print("[DB] Descargando base de datos de Bakta (light)...")
         bakta_env = cfg_get(self.config, "environments", "bakta", default="bakta_env")
         try:

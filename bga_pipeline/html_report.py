@@ -72,7 +72,7 @@ def generate_html_reports(args, tsv_file, module_status):
     df = pd.read_csv(tsv_file, sep="\t")
     row = df.iloc[0].to_dict()
 
-    # ✅ Obtener el Input File desde la columna 'File' del TSV
+    # Read the input file from the TSV "File" column.
     input_file_tsv = row.get("File", args.genome)
 
     # ===============================
@@ -92,36 +92,36 @@ def generate_html_reports(args, tsv_file, module_status):
         try:
             df_mob = pd.read_csv(mobtyper_file, sep="\t")
 
-            # Filtrar entradas válidas
+            # Keep valid entries only.
             df_mob = df_mob[df_mob["primary_cluster_id"].notna()]
             df_mob = df_mob[df_mob["primary_cluster_id"] != "-"]
 
             if not df_mob.empty:
-                # 1️⃣ MOB primary clusters
+                # MOB primary clusters.
                 mob_context["MOB primary clusters"] = "; ".join(
                     sorted(df_mob["primary_cluster_id"].unique())
                 )
 
-                # 2️⃣ Mash nearest neighbor
+                # Mash nearest neighbor.
                 nn = df_mob["mash_nearest_neighbor"].dropna()
                 nn = nn[nn != "-"]
                 if not nn.empty:
                     mob_context["Mash nearest neighbor"] = "; ".join(sorted(nn.unique()))
 
-                # 3️⃣ Mash distance (mínima)
+                # Minimum Mash distance.
                 dist = pd.to_numeric(
                     df_mob["mash_neighbor_distance"], errors="coerce"
                 ).dropna()
                 if not dist.empty:
                     mob_context["Mash distance"] = f"{dist.min():.4f}"
 
-                # 4️⃣ Predicted host range
+                # Predicted host range.
                 host = df_mob["predicted_host_range_overall_name"].dropna()
                 host = host[host != "-"]
                 if not host.empty:
                     mob_context["Predicted host range"] = "; ".join(sorted(host.unique()))
 
-                # 5️⃣ Associated PMIDs
+                # Associated PMIDs.
                 pmids = set()
                 for x in df_mob["associated_pmid(s)"].dropna():
                     if x != "-":
@@ -136,7 +136,7 @@ def generate_html_reports(args, tsv_file, module_status):
     row.update(mob_context)
 
     # =========================================
-    # Inferencia coherente del estado de módulos
+    # Consistent inference of module status.
     # =========================================
 
     def infer_module_status(row, evidence_fields):
@@ -162,7 +162,7 @@ def generate_html_reports(args, tsv_file, module_status):
 
         return "ok"
 
-    # Evidencias mínimas por módulo (contrato biológico)
+    # Minimal biological evidence required by each module.
     MODULE_EVIDENCE = {
         "Assembly Metrics": [
             "Genome Size", "Contigs", "N50"
@@ -203,14 +203,14 @@ def generate_html_reports(args, tsv_file, module_status):
         ]
     MODULE_EVIDENCE["Resistome Analysis"] = resistome_fields
 
-    # Recalcular estados de TODOS los módulos de forma homogénea
+    # Recalculate every module status using the same approach.
     module_status = {}
 
     for module, fields in MODULE_EVIDENCE.items():
         module_status[module] = infer_module_status(row, fields)
 
     # ===============================
-    # MLST fields (dinámicos)
+    # Dynamic MLST fields.
     # ===============================
 
     mlst_gene_fields = sorted(
@@ -226,7 +226,7 @@ def generate_html_reports(args, tsv_file, module_status):
         )
     )
 
-    # Secciones del reporte
+    # Report sections.
     sections = {
         "Sample Overview": ["Sample", "Input File", "Species mode", "Module Status"],
         "Assembly Metrics": ["Genome Size", "Contigs", "Mean length", "Longest", "Shortest", "N50", "Coverage"],
@@ -255,10 +255,10 @@ def generate_html_reports(args, tsv_file, module_status):
         "skipped" if args.skip_plasmid else module_status.get("Plasmid Analysis", "warning")
     )
 
-    # Eliminar "Sample Overview" del estado de módulos
+    # Module statuses do not include the Sample Overview section.
     module_status_filtered = module_status
 
-    # 🔹 Colores de estado
+    # Status colors.
     status_colors = {
         "ok": "limegreen",
         "warning": "orange",
@@ -290,7 +290,7 @@ def generate_html_reports(args, tsv_file, module_status):
                         "genes": genes
                     })
 
-    # Plantilla HTML actualizada
+    # Individual-report HTML template.
     html_template = Template("""
 <!DOCTYPE html>
 <html lang="en">
@@ -298,27 +298,43 @@ def generate_html_reports(args, tsv_file, module_status):
   <meta charset="UTF-8">
   <title>BGA Report – {{ sample }}</title>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
   <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
   <style>
     :root {
-      --bg-color: #121212;
-      --sidebar-bg: #1f1f1f;
-      --text-color: #e0e0e0;
-      --accent-color: #6c8cff;
-      --table-bg: #1e1e1e;
-      --border-color: #333;
+      --bg: #0a0f1c;
+      --panel: #101828;
+      --panel-2: #0d1420;
+      --border: #1e2a3d;
+      --text: #e7edf6;
+      --text-dim: #8a97ac;
+      --accent: #2dd4ce;
+      --accent-2: #8b7cf6;
+      --bg-color: var(--bg);
+      --sidebar-bg: var(--panel-2);
+      --text-color: var(--text);
+      --accent-color: var(--accent);
+      --table-bg: var(--panel);
+      --border-color: var(--border);
     }
-    body.light-mode {
-      --bg-color: #f4f6fa;
-      --sidebar-bg: #ffffff;
-      --text-color: #222;
-      --accent-color: #3b5bfd;
-      --table-bg: #ffffff;
-      --border-color: #ccc;
+    body.light-theme {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-2: #eef3f9;
+      --border: #d4deea;
+      --text: #172033;
+      --text-dim: #5b6b82;
+      --bg-color: var(--bg);
+      --sidebar-bg: var(--panel-2);
+      --text-color: var(--text);
+      --accent-color: var(--accent);
+      --table-bg: var(--panel);
+      --border-color: var(--border);
     }
     body {
-      font-family: 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', system-ui, sans-serif;
       margin: 0;
       background-color: var(--bg-color);
       color: var(--text-color);
@@ -340,6 +356,7 @@ def generate_html_reports(args, tsv_file, module_status):
     }
     .sidebar h2 {
       color: var(--accent-color);
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 20px;
       text-align: center;
       margin-bottom: 8px;
@@ -386,7 +403,7 @@ def generate_html_reports(args, tsv_file, module_status):
       overflow-y: auto;
       transition: 0.3s;
     }
-    h1, h2 { color: var(--accent-color); margin-top: 0; }
+    h1, h2 { color: var(--accent-color); margin-top: 0; font-family: 'Space Grotesk', sans-serif; }
 
     table {
       border-collapse: collapse;
@@ -411,6 +428,18 @@ def generate_html_reports(args, tsv_file, module_status):
     .status-dot { font-size: 16px; margin-right: 6px; }
     a { color: var(--accent-color); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter,
+    .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate {
+      color: var(--text-dim) !important;
+    }
+    .dataTables_wrapper .dataTables_filter input {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 4px 8px;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button { color: var(--text-dim) !important; }
+    .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+      background: var(--accent) !important; color: #04211f !important; border-radius: 6px;
+    }
 
     /* Toggle Switch */
     .toggle-container {
@@ -471,7 +500,7 @@ def generate_html_reports(args, tsv_file, module_status):
     </div>
 
     {% for section in sections.keys() %}
-      <button class="tab" onclick="openSection('{{ section|replace(' ', '_') }}')">{{ section }}</button>
+      <button class="tab" onclick="openSection(this, '{{ section|replace(' ', '_') }}')">{{ section }}</button>
     {% endfor %}
   </div>
 
@@ -553,16 +582,16 @@ def generate_html_reports(args, tsv_file, module_status):
     const sections = document.querySelectorAll('.section');
     const toggle = document.getElementById('theme-toggle');
 
-    function openSection(sectionId) {
+    function openSection(button, sectionId) {
       sections.forEach(s => s.style.display = 'none');
       document.getElementById(sectionId).style.display = 'block';
       tabs.forEach(t => t.classList.remove('active'));
-      event.target.classList.add('active');
+      button.classList.add('active');
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-      const savedTheme = localStorage.getItem('theme') || 'dark';
-      document.body.classList.toggle('light-mode', savedTheme === 'light');
+      const savedTheme = localStorage.getItem('bga-dashboard-theme') || 'dark';
+      document.body.classList.toggle('light-theme', savedTheme === 'light');
       toggle.checked = savedTheme === 'light';
 
       if (tabs.length > 0) {
@@ -574,8 +603,8 @@ def generate_html_reports(args, tsv_file, module_status):
 
     toggle.addEventListener('change', () => {
       const mode = toggle.checked ? 'light' : 'dark';
-      document.body.classList.toggle('light-mode', mode === 'light');
-      localStorage.setItem('theme', mode);
+      document.body.classList.toggle('light-theme', mode === 'light');
+      localStorage.setItem('bga-dashboard-theme', mode);
     });
   </script>
 </body>
@@ -585,7 +614,7 @@ def generate_html_reports(args, tsv_file, module_status):
     html_content = html_template.render(
         sample=args.sample,
         species=args.species,
-        input_file=input_file_tsv,  # ✅ Ahora viene del TSV
+        input_file=input_file_tsv,  # Read from the TSV report.
         input_type=get_input_type(args),
         date=datetime.now().strftime("%Y-%m-%d %H:%M"),
         row=row,
@@ -607,24 +636,46 @@ def generate_html_reports(args, tsv_file, module_status):
 # Multi-sample batch dashboard
 # =========================================================
 
-def _extract_resistome_hits(d):
-    """Return the set of resistance classes/fields with a real (non-empty) hit in row `d`."""
+def _has_result(value):
+    """Return True only for values that represent a detected biological result."""
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return False
+    return str(value).strip().lower() not in {"", "na", "n/a", "fail", "none", "null", "0", "0.0", "-"}
+
+
+def _extract_resistome_hits(d, species_mode):
+    """Extract resistome hits using the output schema for each species mode."""
     hits = set()
+    species_mode = str(species_mode).lower()
     for k, v in d.items():
-        if v in ("NA", "", None, 0, "0"):
+        if not _has_result(v):
             continue
         ku = str(k).upper()
         kl = str(k).lower()
-        if ku in ALLOWED_RESISTOME_CLASSES or any(
-            x in kl for x in ["resistance", "bla", "amr", "acquired", "mutation", "class"]
-        ):
+        if species_mode == "klebsiella":
+            is_resistance_field = (
+                kl.endswith("_acquired")
+                or kl.endswith("_mutations")
+                or kl in {"bla_chr", "resistance_score"}
+            )
+        else:
+            is_resistance_field = ku in ALLOWED_RESISTOME_CLASSES
+        if is_resistance_field:
             hits.add(k)
     return hits
 
 
-def _extract_virulence_hits(d):
-    """Return {category: count} for virulence categories with a real hit in row `d`."""
+def _extract_virulence_hits(d, species_mode):
+    """Extract virulence categories according to Kleborate or VFDB output."""
     hits = {}
+    species_mode = str(species_mode).lower()
+    if species_mode == "klebsiella":
+        kleborate_categories = ("Colibactin", "Aerobactin", "Salmochelin", "RmpADC")
+        for category in kleborate_categories:
+            if _has_result(d.get(category)):
+                hits[category] = 1
+        return hits
+
     for k, v in d.items():
         if not str(k).startswith("Virulence_") or str(k).endswith("_count"):
             continue
@@ -644,21 +695,24 @@ def generate_batch_dashboard(parent_outdir, batch_results):
     """
 
     # -------------------------------------------------
-    # 1. Recolectar datos por muestra
+    # 1. Collect per-sample data.
     # -------------------------------------------------
     rows = []
-    resistome_counter = Counter()
-    virulence_counter = Counter()
-    taxonomy_counter = Counter()
-    st_counter = Counter()
+    resistome_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
+    virulence_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
+    taxonomy_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
+    st_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
 
     for result in sorted(batch_results, key=lambda x: x["sample"]):
         row = {
             "Sample": result["sample"],
             "Status": result["status"],
+            "Module": "NA",
             "Input type": result["input_type"],
             "Error": result["error"] or "—",
-            "Report": f"{result['sample']}/{result['sample']}_report.html",
+            "Report": result.get("report_link") if "report_tsv" in result else (
+                result.get("report_link") or f"{result['sample']}/{result['sample']}_report.html"
+            ),
         }
 
         metrics = ["Genome Size", "Contigs", "N50", "Completeness", "Contamination",
@@ -668,7 +722,9 @@ def generate_batch_dashboard(parent_outdir, batch_results):
         row["Resistome hits"] = 0
         row["Virulence hits"] = 0
 
-        report_tsv = os.path.join(result["outdir"], f"{result['sample']}_final_report.tsv")
+        report_tsv = result.get("report_tsv") or os.path.join(
+            result["outdir"], f"{result['sample']}_final_report.tsv"
+        )
 
         if result["status"] == "completed" and os.path.isfile(report_tsv):
             try:
@@ -678,22 +734,26 @@ def generate_batch_dashboard(parent_outdir, batch_results):
                 for m in metrics:
                     row[m] = d.get(m, "NA")
 
-                resistome_hits = _extract_resistome_hits(d)
-                virulence_hits = _extract_virulence_hits(d)
+                species_mode = str(d.get("Module", "generic")).lower()
+                row["Module"] = species_mode
+                if species_mode not in resistome_by_species:
+                    species_mode = "generic"
+                resistome_hits = _extract_resistome_hits(d, species_mode)
+                virulence_hits = _extract_virulence_hits(d, species_mode)
 
                 row["Resistome hits"] = len(resistome_hits)
                 row["Virulence hits"] = sum(virulence_hits.values())
 
-                resistome_counter.update(resistome_hits)
-                virulence_counter.update(virulence_hits.keys())
+                resistome_by_species[species_mode].update(resistome_hits)
+                virulence_by_species[species_mode].update(virulence_hits.keys())
 
                 taxonomy = d.get("Taxonomy")
                 if taxonomy not in ("NA", "", None):
-                    taxonomy_counter[str(taxonomy)] += 1
+                    taxonomy_by_species[species_mode][str(taxonomy)] += 1
 
                 st = d.get("ST")
                 if st not in ("NA", "", None):
-                    st_counter[str(st)] += 1
+                    st_by_species[species_mode][str(st)] += 1
 
             except Exception as e:
                 row["Status"] = "warning"
@@ -702,7 +762,7 @@ def generate_batch_dashboard(parent_outdir, batch_results):
         rows.append(row)
 
     # -------------------------------------------------
-    # 2. KPIs generales
+    # 2. Overall KPIs.
     # -------------------------------------------------
     total = len(rows)
     completed = sum(1 for r in rows if r["Status"] == "completed")
@@ -720,47 +780,66 @@ def generate_batch_dashboard(parent_outdir, batch_results):
     success_rate = (completed / total * 100) if total else 0
 
     # -------------------------------------------------
-    # 3. Datos para gráficos
+    # 3. Chart data.
     # -------------------------------------------------
     completed_rows = [r for r in rows if r["Status"] == "completed"]
 
-    chart_labels = [r["Sample"] for r in completed_rows]
-    chart_n50 = [_safe_float(r.get("N50"), 0) for r in completed_rows]
-    chart_genome_size = [_safe_float(r.get("Genome Size"), 0) for r in completed_rows]
-
     status_counts = {"Completed": completed, "Failed": failed, "Warning": warning}
 
-    scatter_data = []
-    for r in completed_rows:
-        comp = _safe_float(r.get("Completeness"))
-        cont = _safe_float(r.get("Contamination"))
-        if comp is not None and comp > 0 and cont is not None and cont >= 0:
-            scatter_data.append({"x": cont, "y": comp, "sample": r["Sample"]})
+    def chart_groups(counters):
+        return [
+            {
+                "id": species,
+                "label": species.capitalize(),
+                "labels": [field for field, _ in counter.most_common(10)],
+                "values": [count for _, count in counter.most_common(10)],
+            }
+            for species, counter in counters.items()
+            if counter
+        ]
 
-    top_taxa = taxonomy_counter.most_common(8)
-    taxonomy_labels = [t[0] for t in top_taxa]
-    taxonomy_values = [t[1] for t in top_taxa]
+    resistome_groups = chart_groups(resistome_by_species)
+    virulence_groups = chart_groups(virulence_by_species)
 
-    top_resistome = resistome_counter.most_common(10)
-    resistome_labels = [x[0] for x in top_resistome]
-    resistome_values = [x[1] for x in top_resistome]
-
-    top_virulence = virulence_counter.most_common(10)
-    virulence_labels = [x[0] for x in top_virulence]
-    virulence_values = [x[1] for x in top_virulence]
-
-    top_st = st_counter.most_common(8)
+    assembly_groups = []
+    taxonomy_groups = []
+    for species in ("klebsiella", "pseudomonas", "generic"):
+        species_rows = [row for row in completed_rows if row["Module"] == species]
+        if not species_rows:
+            continue
+        scatter_data = []
+        for row in species_rows:
+            completeness = _safe_float(row.get("Completeness"))
+            contamination = _safe_float(row.get("Contamination"))
+            if completeness is not None and completeness > 0 and contamination is not None and contamination >= 0:
+                scatter_data.append({"x": contamination, "y": completeness, "sample": row["Sample"]})
+        assembly_groups.append({
+            "id": species,
+            "label": species.capitalize(),
+            "labels": [row["Sample"] for row in species_rows],
+            "n50": [_safe_float(row.get("N50"), 0) for row in species_rows],
+            "genome_size": [_safe_float(row.get("Genome Size"), 0) for row in species_rows],
+            "scatter": scatter_data,
+            "st": st_by_species[species].most_common(8),
+        })
+        taxonomy_groups.append({
+            "id": species,
+            "label": species.capitalize(),
+            "taxa": taxonomy_by_species[species].most_common(8),
+            "st": st_by_species[species].most_common(8),
+        })
 
     # -------------------------------------------------
-    # 4. Render
+    # 4. Render the dashboard.
     # -------------------------------------------------
     template = Template(_BATCH_DASHBOARD_TEMPLATE)
+    os.makedirs(parent_outdir, exist_ok=True)
     html_out = os.path.join(str(parent_outdir), "bga_multi_sample_dashboard.html")
 
     with open(html_out, "w", encoding="utf-8") as f:
         f.write(template.render(
             rows=rows,
-            columns=["Sample", "Status", "Input type", "Genome Size", "Contigs", "N50",
+            columns=["Sample", "Status", "Module", "Input type", "Genome Size", "Contigs", "N50",
                      "Completeness", "Contamination", "Taxonomy", "ANI", "ST",
                      "Plasmid count", "Resistome hits", "Virulence hits", "Error", "Report"],
             total=total,
@@ -772,19 +851,11 @@ def generate_batch_dashboard(parent_outdir, batch_results):
             avg_n50_fmt=avg_n50_fmt,
             avg_completeness=avg_completeness,
             avg_contamination=avg_contamination,
-            chart_labels=chart_labels,
-            chart_n50=chart_n50,
-            chart_genome_size=chart_genome_size,
             status_counts=status_counts,
-            scatter_data=scatter_data,
-            taxonomy_labels=taxonomy_labels,
-            taxonomy_values=taxonomy_values,
-            top_taxa=top_taxa,
-            resistome_labels=resistome_labels,
-            resistome_values=resistome_values,
-            virulence_labels=virulence_labels,
-            virulence_values=virulence_values,
-            top_st=top_st,
+            assembly_groups=assembly_groups,
+            taxonomy_groups=taxonomy_groups,
+            resistome_groups=resistome_groups,
+            virulence_groups=virulence_groups,
             date=datetime.now().strftime("%Y-%m-%d %H:%M"),
         ))
 
@@ -819,6 +890,14 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
     --warn:#fbbf24;
     --fail:#f87171;
     --skip:#5b6b82;
+  }
+  body.light-theme{
+    --bg:#f4f7fb;
+    --panel:#ffffff;
+    --panel-2:#eef3f9;
+    --border:#d4deea;
+    --text:#172033;
+    --text-dim:#5b6b82;
   }
   *{box-sizing:border-box;}
   body{
@@ -871,6 +950,8 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
   .topbar h1{ font-family:'Space Grotesk'; font-size:26px; margin:0 0 4px; letter-spacing:.2px; }
   .topbar .meta{ color:var(--text-dim); font-size:13px; }
   .topbar .meta b{ color:var(--text); font-family:'JetBrains Mono'; font-weight:500; }
+  .theme-toggle{ background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; cursor:pointer; font:500 12px 'Inter'; }
+  .theme-toggle:hover{ border-color:var(--accent); color:var(--accent); }
 
   .section{ display:none; }
   .section.active{ display:block; }
@@ -950,6 +1031,10 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
   }
   .dataTables_wrapper .dataTables_paginate .paginate_button{ color:var(--text-dim) !important; }
   .dataTables_wrapper .dataTables_paginate .paginate_button.current{ background:var(--accent) !important; color:#04211f !important; border-radius:6px; }
+  .quick-filters{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 16px; }
+  .quick-filters input, .quick-filters select{ background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:8px 10px; font:13px 'Inter'; }
+  .quick-filters input{ min-width:250px; }
+  .empty-chart{ color:var(--text-dim); font-size:13px; }
 </style>
 </head>
 <body>
@@ -980,6 +1065,7 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
         <h1>Batch Genome Analysis</h1>
         <div class="meta"><b>{{ total }}</b> samples processed · run {{ date }}</div>
       </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Cambiar tema">☀ Light mode</button>
     </div>
 
     <!-- ============ OVERVIEW ============ -->
@@ -1032,29 +1118,31 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
 
     <!-- ============ ASSEMBLY & QC ============ -->
     <div id="sec-assembly" class="section">
+      {% for group in assembly_groups %}
+      <h2 style="font:600 19px 'Space Grotesk'; margin:0 0 12px; color:var(--accent);">{{ group.label }}</h2>
       <div class="grid-2">
         <div class="panel">
           <h3>N50 by sample</h3>
           <div class="panel-sub">Contiguity comparison across completed samples</div>
-          <canvas id="n50Chart"></canvas>
+          <canvas id="n50Chart-{{ group.id }}"></canvas>
         </div>
         <div class="panel">
           <h3>Genome size by sample</h3>
           <div class="panel-sub">Assembly span (bp)</div>
-          <canvas id="genomeSizeChart"></canvas>
+          <canvas id="genomeSizeChart-{{ group.id }}"></canvas>
         </div>
       </div>
       <div class="grid-2">
         <div class="panel">
           <h3>Completeness vs. contamination</h3>
           <div class="panel-sub">CheckM2 quality per sample — lower right is ideal</div>
-          <canvas id="scatterChart"></canvas>
+          <canvas id="scatterChart-{{ group.id }}"></canvas>
         </div>
         <div class="panel">
           <h3>Sequence types (ST)</h3>
           <div class="panel-sub">Most frequent MLST sequence types in this batch</div>
           <div class="bubble-grid">
-            {% for st, n in top_st %}
+            {% for st, n in group.st %}
               <div class="bubble">
                 <div class="ring" style="--pct: {{ (n/total*100) if total else 0 }}"><span>{{ n }}</span></div>
                 <div><div class="tx-name">ST {{ st }}</div><div class="tx-count">{{ n }} sample{{ 's' if n != 1 else '' }}</div></div>
@@ -1065,15 +1153,17 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
           </div>
         </div>
       </div>
+      {% endfor %}
     </div>
 
     <!-- ============ TAXONOMY ============ -->
     <div id="sec-taxonomy" class="section">
+      {% for group in taxonomy_groups %}
       <div class="panel">
-        <h3>Taxonomic composition of the batch</h3>
-        <div class="panel-sub">Most frequent taxa assigned across all samples</div>
+        <h3>{{ group.label }} taxonomy</h3>
+        <div class="panel-sub">Taxonomic assignments within {{ group.label }} samples</div>
         <div class="bubble-grid">
-          {% for tax, n in top_taxa %}
+          {% for tax, n in group.taxa %}
             <div class="bubble">
               <div class="ring" style="--pct: {{ (n/total*100) if total else 0 }}"><span>{{ n }}</span></div>
               <div><div class="tx-name">{{ tax }}</div><div class="tx-count">{{ n }} sample{{ 's' if n != 1 else '' }}</div></div>
@@ -1083,30 +1173,39 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
           {% endfor %}
         </div>
       </div>
+      {% else %}<p class="empty-chart">No completed samples are available for taxonomy comparison.</p>{% endfor %}
     </div>
 
     <!-- ============ RESISTOME ============ -->
     <div id="sec-resistome" class="section">
-      <div class="panel">
-        <h3>Most prevalent resistance classes</h3>
-        <div class="panel-sub">Number of samples with a detected hit, by resistance class/field</div>
-        <canvas id="resistomeChart"></canvas>
+      {% for group in resistome_groups %}
+      <div class="panel" style="margin-bottom:20px;">
+        <h3>{{ group.label }} resistome</h3>
+        <div class="panel-sub">Detected resistance classes/markers for {{ group.label }} samples only</div>
+        <canvas id="resistomeChart-{{ group.id }}"></canvas>
       </div>
+      {% else %}<p class="empty-chart">No resistome hits were detected in completed samples.</p>{% endfor %}
     </div>
 
     <!-- ============ VIRULENCE ============ -->
     <div id="sec-virulence" class="section">
-      <div class="panel">
-        <h3>Most prevalent virulence categories</h3>
-        <div class="panel-sub">Number of samples with a detected hit, by virulence category</div>
-        <canvas id="virulenceChart"></canvas>
+      {% for group in virulence_groups %}
+      <div class="panel" style="margin-bottom:20px;">
+        <h3>{{ group.label }} virulence</h3>
+        <div class="panel-sub">Detected virulence categories for {{ group.label }} samples only</div>
+        <canvas id="virulenceChart-{{ group.id }}"></canvas>
       </div>
+      {% else %}<p class="empty-chart">No virulence hits were detected in completed samples.</p>{% endfor %}
     </div>
 
     <!-- ============ SAMPLES TABLE ============ -->
     <div id="sec-samples" class="section">
       <div class="table-wrap">
         <h3 style="margin:2px 0 14px;">All samples</h3>
+        <div class="quick-filters">
+          <input id="sampleFilter" type="search" placeholder="Filter by sample name">
+          <select id="speciesFilter"><option value="">All species modes</option><option value="klebsiella">Klebsiella</option><option value="pseudomonas">Pseudomonas</option><option value="generic">Generic</option></select>
+        </div>
         <table id="samplesTable" class="display">
           <thead>
             <tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr>
@@ -1118,8 +1217,10 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
                 <td>
                   {% if col == 'Status' %}
                     <span class="badge {{ row[col].lower() }}">{{ row[col] }}</span>
-                  {% elif col == 'Report' and row['Status'] != 'failed' %}
+                  {% elif col == 'Report' and row['Status'] != 'failed' and row['Report'] %}
                     <a href="{{ row[col] }}" target="_blank">View report</a>
+                  {% elif col == 'Report' %}
+                    Not available
                   {% else %}
                     {{ row.get(col, 'NA') }}
                   {% endif %}
@@ -1148,28 +1249,41 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
   }
 
   document.addEventListener('DOMContentLoaded', function(){
-    $('#samplesTable').DataTable({ pageLength: 10, order: [[0,'asc']], columnDefs:[{targets:-1, orderable:false}] });
+    const samplesTable = $('#samplesTable').DataTable({ pageLength: 10, order: [[0,'asc']], columnDefs:[{targets:-1, orderable:false}] });
+    const themeToggle = document.getElementById('themeToggle');
+    function setTheme(theme){
+      document.body.classList.toggle('light-theme', theme === 'light');
+      themeToggle.textContent = theme === 'light' ? '🌙 Dark mode' : '☀ Light mode';
+      localStorage.setItem('bga-dashboard-theme', theme);
+    }
+    setTheme(localStorage.getItem('bga-dashboard-theme') || 'dark');
+    themeToggle.addEventListener('click', () => setTheme(document.body.classList.contains('light-theme') ? 'dark' : 'light'));
 
-    const chartLabels = {{ chart_labels|tojson }};
-    const chartN50 = {{ chart_n50|tojson }};
-    const chartGenomeSize = {{ chart_genome_size|tojson }};
-    const statusData = {{ status_counts|tojson }};
-    const scatterData = {{ scatter_data|tojson }};
-    const resistomeLabels = {{ resistome_labels|tojson }};
-    const resistomeValues = {{ resistome_values|tojson }};
-    const virulenceLabels = {{ virulence_labels|tojson }};
-    const virulenceValues = {{ virulence_values|tojson }};
-
-    new Chart(document.getElementById('n50Chart'), {
-      type: 'bar',
-      data: { labels: chartLabels, datasets: [{ label:'N50 (bp)', data: chartN50, backgroundColor:'#2dd4ce', borderRadius:5 }] },
-      options: { plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, grid:{color:CHART_GRID} }, x:{ grid:{display:false} } } }
+    document.getElementById('sampleFilter').addEventListener('input', function(){
+      samplesTable.column(0).search(this.value).draw();
+    });
+    document.getElementById('speciesFilter').addEventListener('change', function(){
+      samplesTable.column(2).search(this.value ? '^' + this.value + '$' : '', true, false).draw();
     });
 
-    new Chart(document.getElementById('genomeSizeChart'), {
-      type: 'bar',
-      data: { labels: chartLabels, datasets: [{ label:'Genome size (bp)', data: chartGenomeSize, backgroundColor:'#8b7cf6', borderRadius:5 }] },
-      options: { plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, grid:{color:CHART_GRID} }, x:{ grid:{display:false} } } }
+    const statusData = {{ status_counts|tojson }};
+    const assemblyGroups = {{ assembly_groups|tojson }};
+    const resistomeGroups = {{ resistome_groups|tojson }};
+    const virulenceGroups = {{ virulence_groups|tojson }};
+
+    assemblyGroups.forEach(group => {
+      new Chart(document.getElementById('n50Chart-' + group.id), {
+        type: 'bar', data: { labels: group.labels, datasets: [{ label:'N50 (bp)', data: group.n50, backgroundColor:'#2dd4ce', borderRadius:5 }] },
+        options: { plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, grid:{color:CHART_GRID} }, x:{ grid:{display:false} } } }
+      });
+      new Chart(document.getElementById('genomeSizeChart-' + group.id), {
+        type: 'bar', data: { labels: group.labels, datasets: [{ label:'Genome size (bp)', data: group.genome_size, backgroundColor:'#8b7cf6', borderRadius:5 }] },
+        options: { plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, grid:{color:CHART_GRID} }, x:{ grid:{display:false} } } }
+      });
+      new Chart(document.getElementById('scatterChart-' + group.id), {
+        type: 'scatter', data: { datasets: [{ label:'Samples', data: group.scatter.map(d => ({x:d.x, y:d.y})), backgroundColor:'#2dd4ce', pointRadius:6, pointHoverRadius:8 }]},
+        options: { plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: (ctx) => { const s = group.scatter[ctx.dataIndex]; return s.sample + ': completeness ' + s.y + '%, contamination ' + s.x + '%'; }}}}, scales:{ x:{ title:{ display:true, text:'Contamination (%)' }, grid:{color:CHART_GRID} }, y:{ title:{ display:true, text:'Completeness (%)' }, grid:{color:CHART_GRID} } } }
+      });
     });
 
     new Chart(document.getElementById('statusChart'), {
@@ -1178,37 +1292,14 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
       options: { plugins:{ legend:{ position:'bottom' } }, cutout:'68%' }
     });
 
-    new Chart(document.getElementById('scatterChart'), {
-      type: 'scatter',
-      data: { datasets: [{
-        label:'Samples',
-        data: scatterData.map(d => ({x:d.x, y:d.y})),
-        backgroundColor:'#2dd4ce',
-        pointRadius:6, pointHoverRadius:8
-      }]},
-      options: {
-        plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: (ctx) => {
-          const s = scatterData[ctx.dataIndex];
-          return s.sample + ': completeness ' + s.y + '%, contamination ' + s.x + '%';
-        }}}},
-        scales:{
-          x:{ title:{ display:true, text:'Contamination (%)' }, grid:{color:CHART_GRID} },
-          y:{ title:{ display:true, text:'Completeness (%)' }, grid:{color:CHART_GRID} }
-        }
-      }
-    });
-
-    new Chart(document.getElementById('resistomeChart'), {
-      type: 'bar',
-      data: { labels: resistomeLabels, datasets: [{ label:'Samples with hit', data: resistomeValues, backgroundColor:'#fbbf24', borderRadius:5 }] },
+    resistomeGroups.forEach(group => new Chart(document.getElementById('resistomeChart-' + group.id), {
+      type: 'bar', data: { labels: group.labels, datasets: [{ label:'Samples with hit', data: group.values, backgroundColor:'#fbbf24', borderRadius:5 }] },
       options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{ beginAtZero:true, grid:{color:CHART_GRID} }, y:{ grid:{display:false} } } }
-    });
-
-    new Chart(document.getElementById('virulenceChart'), {
-      type: 'bar',
-      data: { labels: virulenceLabels, datasets: [{ label:'Samples with hit', data: virulenceValues, backgroundColor:'#f87171', borderRadius:5 }] },
+    }));
+    virulenceGroups.forEach(group => new Chart(document.getElementById('virulenceChart-' + group.id), {
+      type: 'bar', data: { labels: group.labels, datasets: [{ label:'Samples with hit', data: group.values, backgroundColor:'#f87171', borderRadius:5 }] },
       options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{ x:{ beginAtZero:true, grid:{color:CHART_GRID} }, y:{ grid:{display:false} } } }
-    });
+    }));
   });
 </script>
 </body>

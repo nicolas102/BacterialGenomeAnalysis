@@ -8,6 +8,7 @@ setup(
         "pyyaml",
         "biopython",
         "pandas",
+        "jinja2",
         "numpy",
         "requests",
     ],

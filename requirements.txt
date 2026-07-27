@@ -1,4 +1,5 @@
 pyyaml
 biopython
 pandas
+jinja2
 numpy<2

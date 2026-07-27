@@ -41,7 +41,7 @@ def run_plasmid_analysis(args, assembly_fasta, log_file):
         print("[Plasmid WARNING] MOB-recon failed")
         return None
 
-    # Resultados esperados
+    # Expected outputs.
     plasmid_fastas = sorted([
         os.path.join(recon_dir, f)
         for f in os.listdir(recon_dir)

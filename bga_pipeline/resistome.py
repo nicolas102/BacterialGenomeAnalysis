@@ -24,7 +24,7 @@ def get_latest_amrfinder_db(base_path):
             f"[Resistome] No se encontraron bases AMRFinder válidas en: {base_path}"
         )
 
-    # Orden lexicográfico funciona porque el formato es YYYY-MM-DD.X
+    # Lexicographic ordering works because the format is YYYY-MM-DD.X.
     latest_db = sorted(candidates)[-1]
 
     return os.path.join(base_path, latest_db)
@@ -37,7 +37,7 @@ def run_resistome(args):
     - Otros géneros (generic): AMRFinderPlus con nucleótidos (sin -O)
     """
 
-    # === Definir rutas ===
+    # Define paths.
     assembly_file = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
 
     annotation_fna = os.path.join(args.outdir, "annotation", f"{args.sample}.fna")
@@ -49,24 +49,28 @@ def run_resistome(args):
     log_file_path = os.path.join(resistome_dir, f"{args.sample}_resistome.log")
     summary_file = os.path.join(resistome_dir, "resistome_summary.tsv")
 
-    # === Verificar existencia de ensamblado y anotación ===
+    # Verify that the assembly and optional annotation exist.
     if not os.path.exists(assembly_file):
         raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_file}")
 
-    # === Definir ruta de base de datos AMRFinderPlus ===
-    amr_db_root = str(get_database_path(args, "bakta", "amrfinderplus-db"))
-    amr_db_path = get_latest_amrfinder_db(amr_db_root)
-    amrfinder_threads = str(get_resource(args, "amrfinder_threads", default=8))
-
-    # === Extraer género ===
+    # Determine the species mode.
     genus = args.species.split()[0].lower() if args.species else "generic"
 
-    # === Inicializar variables ===
+    # Kleborate does not use AMRFinderPlus. Looking up this database for a
+    # Klebsiella run made an otherwise valid Kleborate-only installation fail.
+    amr_db_path = None
+    amrfinder_threads = None
+    if genus != "klebsiella":
+        amr_db_root = str(get_database_path(args, "bakta", "amrfinderplus-db"))
+        amr_db_path = get_latest_amrfinder_db(amr_db_root)
+        amrfinder_threads = str(get_resource(args, "amrfinder_threads", default=8))
+
+    # Initialize execution metadata.
     tool_used = ""
     output_file = ""
     result_status = "Failed"
 
-    # === Ejecutar herramienta según género ===
+    # Select the tool according to the species mode.
     with open(log_file_path, "a") as log:
         if genus == "klebsiella":
             print(f"[Resistome] Ejecutando Kleborate para {args.sample}...")
@@ -114,7 +118,7 @@ def run_resistome(args):
             if use_annotation:
                 cmd.extend(["-a", "bakta"])
 
-        # === Ejecutar comando y registrar logs ===
+        # Run the command and write logs.
         log.write(f"\n[Resistome] Running command: {' '.join(cmd)}\n")
         try:
             subprocess.run(cmd, stdout=log, stderr=log, check=True)
@@ -123,7 +127,7 @@ def run_resistome(args):
             log.write(f"[Resistome] Error: {e}\n")
             print(f"[Error] {tool_used} failed. Revisa el log: {log_file_path}")
 
-    # === Crear resumen de ejecución ===
+    # Write the execution summary.
     with open(summary_file, "a") as summary:
         if not os.path.exists(summary_file) or os.path.getsize(summary_file) == 0:
             summary.write("Sample\tTool\tStatus\tResult_File\n")

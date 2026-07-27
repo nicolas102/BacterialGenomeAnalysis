@@ -9,17 +9,17 @@ def run_annotation(args):
     Ejecuta Bakta para la anotación del genoma ensamblado.
     """
 
-    # 🔧 Ruta corregida (ya no duplica la carpeta del sample)
+    # Use the sample output directory directly.
     annotation_dir = os.path.join(args.outdir, "annotation")
     os.makedirs(annotation_dir, exist_ok=True)
 
-    # Si la anotación ya existe, no volver a correr Bakta
+    # Reuse an existing annotation when available.
     expected_fna = os.path.join(annotation_dir, f"{args.sample}.fna")
     if os.path.exists(expected_fna):
         print(f"[Annotation] Existing annotation found for {args.sample}, skipping Bakta execution.")
         return annotation_dir
 
-    # Ensamblado estandarizado (sin sufijo _scaffolds)
+    # Standardized assembly path (without a scaffolds suffix).
     assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
     log_file = os.path.join(annotation_dir, "bakta.log")
 
