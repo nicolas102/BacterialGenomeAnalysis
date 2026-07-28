@@ -2,6 +2,8 @@
 
 import os
 import json
+import csv
+from io import StringIO
 from collections import Counter
 from datetime import datetime
 
@@ -66,8 +68,8 @@ def _safe_float(value, default=None):
 
 def generate_html_reports(args, tsv_file, module_status):
     """
-    Genera un reporte HTML tipo dashboard con panel lateral,
-    modo claro/oscuro intercambiable, y contenido dinámico por pestañas.
+    Generate a dashboard-style HTML report with a side panel, switchable
+    light/dark mode, and dynamic tabbed content.
     """
     df = pd.read_csv(tsv_file, sep="\t")
     row = df.iloc[0].to_dict()
@@ -141,7 +143,7 @@ def generate_html_reports(args, tsv_file, module_status):
 
     def infer_module_status(row, evidence_fields):
         """
-        Determina el estado real del módulo a partir de sus resultados.
+        Determine the module's actual status from its results.
         """
         values = [
             row.get(f)
@@ -629,7 +631,7 @@ def generate_html_reports(args, tsv_file, module_status):
     with open(html_out, "w") as f:
         f.write(html_content)
 
-    print(f"[HTML] Reporte MultiQC-like generado correctamente: {html_out}")
+    print(f"[HTML] MultiQC-like report generated successfully: {html_out}")
 
 
 # =========================================================
@@ -686,12 +688,33 @@ def _extract_virulence_hits(d, species_mode):
     return hits
 
 
+def compile_final_report_tsv_content(report_paths_by_species):
+    """Compile source final-report TSVs in memory without using dashboard summary data."""
+    compiled_content = {}
+    for species, report_paths in report_paths_by_species.items():
+        headers = []
+        records = []
+        for report_path in report_paths:
+            with open(report_path, newline="", encoding="utf-8-sig") as handle:
+                reader = csv.DictReader(handle, delimiter="\t")
+                for header in reader.fieldnames or []:
+                    if header not in headers:
+                        headers.append(header)
+                records.extend(reader)
+
+        if records:
+            output = StringIO(newline="")
+            writer = csv.DictWriter(output, fieldnames=headers, delimiter="\t", extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(records)
+            compiled_content[species] = output.getvalue()
+    return compiled_content
+
+
 def generate_batch_dashboard(parent_outdir, batch_results):
     """
-    Genera un dashboard comparativo multi-muestra: panel lateral de navegación,
-    tarjetas KPI, anillos de calidad, gráficos comparativos (ensamblaje,
-    taxonomía, resistoma, virulencia) y una tabla interactiva con todas las
-    muestras.
+    Generate a comparative multi-sample dashboard with side navigation, KPI
+    cards, quality rings, comparative charts, and an interactive sample table.
     """
 
     # -------------------------------------------------
@@ -702,6 +725,7 @@ def generate_batch_dashboard(parent_outdir, batch_results):
     virulence_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
     taxonomy_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
     st_by_species = {species: Counter() for species in ("klebsiella", "pseudomonas", "generic")}
+    final_report_paths_by_species = {species: [] for species in ("klebsiella", "pseudomonas", "generic")}
 
     for result in sorted(batch_results, key=lambda x: x["sample"]):
         row = {
@@ -738,6 +762,7 @@ def generate_batch_dashboard(parent_outdir, batch_results):
                 row["Module"] = species_mode
                 if species_mode not in resistome_by_species:
                     species_mode = "generic"
+                final_report_paths_by_species[species_mode].append(report_tsv)
                 resistome_hits = _extract_resistome_hits(d, species_mode)
                 virulence_hits = _extract_virulence_hits(d, species_mode)
 
@@ -834,6 +859,9 @@ def generate_batch_dashboard(parent_outdir, batch_results):
     # -------------------------------------------------
     template = Template(_BATCH_DASHBOARD_TEMPLATE)
     os.makedirs(parent_outdir, exist_ok=True)
+    compiled_tsv_content_by_species = compile_final_report_tsv_content(
+        final_report_paths_by_species
+    )
     html_out = os.path.join(str(parent_outdir), "bga_multi_sample_dashboard.html")
 
     with open(html_out, "w", encoding="utf-8") as f:
@@ -856,10 +884,11 @@ def generate_batch_dashboard(parent_outdir, batch_results):
             taxonomy_groups=taxonomy_groups,
             resistome_groups=resistome_groups,
             virulence_groups=virulence_groups,
+            compiled_tsv_content_by_species=compiled_tsv_content_by_species,
             date=datetime.now().strftime("%Y-%m-%d %H:%M"),
         ))
 
-    print(f"[Dashboard] Generado: {html_out}")
+    print(f"[Dashboard] Generated: {html_out}")
     return html_out
 
 
@@ -1034,6 +1063,8 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
   .quick-filters{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 16px; }
   .quick-filters input, .quick-filters select{ background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:8px 10px; font:13px 'Inter'; }
   .quick-filters input{ min-width:250px; }
+  .quick-filters button{ background:var(--accent); color:#04211f; border:0; border-radius:7px; padding:8px 12px; font:600 13px 'Inter'; cursor:pointer; }
+  .quick-filters button:disabled{ background:var(--border); color:var(--text-dim); cursor:not-allowed; }
   .empty-chart{ color:var(--text-dim); font-size:13px; }
 </style>
 </head>
@@ -1205,6 +1236,7 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
         <div class="quick-filters">
           <input id="sampleFilter" type="search" placeholder="Filter by sample name">
           <select id="speciesFilter"><option value="">All species modes</option><option value="klebsiella">Klebsiella</option><option value="pseudomonas">Pseudomonas</option><option value="generic">Generic</option></select>
+          <button id="downloadCompiledTsv" type="button" disabled>Download selected species TSV</button>
         </div>
         <table id="samplesTable" class="display">
           <thead>
@@ -1264,12 +1296,36 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
     });
     document.getElementById('speciesFilter').addEventListener('change', function(){
       samplesTable.column(2).search(this.value ? '^' + this.value + '$' : '', true, false).draw();
+      updateDownloadButton();
     });
 
     const statusData = {{ status_counts|tojson }};
     const assemblyGroups = {{ assembly_groups|tojson }};
     const resistomeGroups = {{ resistome_groups|tojson }};
     const virulenceGroups = {{ virulence_groups|tojson }};
+    const compiledTsvContentBySpecies = {{ compiled_tsv_content_by_species|tojson }};
+    const speciesFilter = document.getElementById('speciesFilter');
+    const downloadCompiledTsv = document.getElementById('downloadCompiledTsv');
+
+    function updateDownloadButton(){
+      const species = speciesFilter.value;
+      downloadCompiledTsv.disabled = !species || !compiledTsvContentBySpecies[species];
+    }
+    downloadCompiledTsv.addEventListener('click', function(){
+      const species = speciesFilter.value;
+      const content = compiledTsvContentBySpecies[species];
+      if (!content) return;
+      // Excel uses this directive to preserve tab-delimited columns regardless
+      // of the operating system's regional list-separator setting.
+      const excelReadyContent = 'sep=\t\r\n' + content.replace(/\r?\n/g, '\r\n');
+      const reportUrl = URL.createObjectURL(new Blob(['\ufeff' + excelReadyContent], {type:'text/tab-separated-values;charset=utf-8'}));
+      const link = document.createElement('a');
+      link.href = reportUrl;
+      link.download = 'bga_' + species + '_compiled_final_reports.tsv';
+      link.click();
+      URL.revokeObjectURL(reportUrl);
+    });
+    updateDownloadButton();
 
     assemblyGroups.forEach(group => {
       new Chart(document.getElementById('n50Chart-' + group.id), {

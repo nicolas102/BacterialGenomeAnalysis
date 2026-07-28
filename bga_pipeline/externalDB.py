@@ -46,7 +46,7 @@ class ExternalDB:
 
     def install_from_bundle(self, files):
         """
-        Descarga e instala VFDB y FastANI desde archivos individuales de Zenodo.
+        Download and install VFDB and FastANI from individual Zenodo files.
         """
 
         print("[DB] Downloading external databases...")
@@ -139,7 +139,7 @@ class ExternalDB:
         print("[DB] VFDB and FastANI successfully installed.")
 
     def install_bakta(self):
-        """Instala la base de datos de Bakta (light), limpiando descargas corruptas."""
+        """Install the light Bakta database and remove corrupted downloads."""
         print("[DB] Installing Bakta DB (light)...")
 
         os.makedirs(self.bakta_dir, exist_ok=True)
@@ -147,16 +147,16 @@ class ExternalDB:
         os.makedirs(amr_db_path, exist_ok=True)
 
         # AMRFinderPlus
-        print(f"[DB] Pre-instalando AMRFinderPlus database en: {amr_db_path}")
+        print(f"[DB] Pre-installing the AMRFinderPlus database in: {amr_db_path}")
         try:
             subprocess.run([
                 "amrfinder_update",
                 "--force_update",
                 "--database", amr_db_path
             ], check=True)
-            print("[DB] AMRFinderPlus database instalada correctamente.")
+            print("[DB] AMRFinderPlus database installed successfully.")
         except subprocess.CalledProcessError:
-            print("[DB] WARNING: No se pudo actualizar AMRFinderPlus. Continuando...")
+            print("[DB] WARNING: Could not update AMRFinderPlus. Continuing...")
 
         # Remove stale or corrupted download artifacts.
         for fname in os.listdir(self.bakta_dir):
@@ -169,7 +169,7 @@ class ExternalDB:
                     os.remove(path)
 
         # Bakta database.
-        print("[DB] Descargando base de datos de Bakta (light)...")
+        print("[DB] Downloading the Bakta database (light)...")
         bakta_env = cfg_get(self.config, "environments", "bakta", default="bakta_env")
         try:
             subprocess.run([
@@ -178,12 +178,12 @@ class ExternalDB:
                 "--output", self.bakta_dir,
                 "--type", "light"
             ], check=True)
-            print("[DB] Bakta database instalada exitosamente.")
+            print("[DB] Bakta database installed successfully.")
         except subprocess.CalledProcessError:
-            print("[DB] WARNING: Bakta DB no pudo descargarse (Zenodo). Reintentar más tarde.")
+            print("[DB] WARNING: Bakta DB could not be downloaded from Zenodo. Please retry later.")
 
     def install_checkm2(self):
-        """Descarga e instala la base de datos de CheckM2."""
+        """Download and install the CheckM2 database."""
         print("[DB] Downloading and installing CheckM2 database ...")
 
         try:
@@ -201,7 +201,7 @@ class ExternalDB:
             print("[DB] You can retry later with: checkm2 database --download --path <dir>")
 
     def install_all(self, files):
-        """Instala todas las bases externas necesarias."""
+        """Install all required external databases."""
         print("[DB] === Installing external databases ===")
         self.install_from_bundle(files)
         self.install_bakta()

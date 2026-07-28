@@ -9,7 +9,7 @@ from collections import defaultdict
 
 
 def open_text_auto(path, mode="rt"):
-    """Abre un archivo de texto (soporta gzip automáticamente)."""
+    """Open a text file, automatically handling gzip-compressed files."""
     if path.endswith(".gz"):
         return gzip.open(path, mode, encoding="utf-8", errors="replace")
     else:
@@ -18,9 +18,9 @@ def open_text_auto(path, mode="rt"):
 
 def get_read_stats(fastq_path, sample_reads=10000):
     """
-    Calcula el número total de líneas y estima la longitud promedio de lectura.
-    Cada lectura ocupa 4 líneas en el FASTQ.
-    Retorna: (num_reads, avg_read_length)
+    Estimate the read count and mean read length.
+    Each FASTQ read occupies four lines.
+    Returns: (num_reads, avg_read_length)
     """
     try:
         total_lines = 0
@@ -36,14 +36,14 @@ def get_read_stats(fastq_path, sample_reads=10000):
         avg_len = int(statistics.mean(read_lengths)) if read_lengths else 150
         return num_reads, avg_len
     except Exception as e:
-        print(f"[Report WARNING] No se pudo analizar {fastq_path}: {e}")
+        print(f"[Report WARNING] Could not analyze {fastq_path}: {e}")
         return 0, 150
 
 
 def generate_report(args):
     """
-    Genera un reporte maestro con los resultados de todos los módulos,
-    integrando métricas, taxonomía, anotación, resistoma y viruloma.
+    Generate a master report from all modules, including metrics, taxonomy,
+    annotation, resistome, and virulence results.
     """
     run_annotation = not args.skip_annotation
     run_plasmid = not args.skip_plasmid
@@ -52,7 +52,7 @@ def generate_report(args):
     module = args.species
     outdir = args.outdir
 
-    print(f"[Report] Generando reporte integrado para {sample}...")
+    print(f"[Report] Generating integrated report for {sample}...")
 
     # ==== 1. Input files ====
     assembly_fasta = os.path.join(outdir, "assembly", f"{sample}.fasta")
@@ -112,7 +112,7 @@ def generate_report(args):
         coverage = round(total_bases / genome_size, 1) if genome_size > 0 else "NA"
 
     except Exception as e:
-        print(f"[Report WARNING] No se pudo calcular métricas de ensamblado: {e}")
+        print(f"[Report WARNING] Could not calculate assembly metrics: {e}")
 
     # ==== 3. Completeness and contamination ====
     completeness = contamination = "FAIL"
@@ -126,7 +126,7 @@ def generate_report(args):
                     contamination = row.get("Contamination", "FAIL")
                     break
     except FileNotFoundError:
-        print(f"[Report WARNING] No se encontró: {metrics_file}")
+        print(f"[Report WARNING] File not found: {metrics_file}")
 
     # ==== 4. Taxonomy (FastANI) ====
     tax_class = ani_estimate = "FAIL"
@@ -138,7 +138,7 @@ def generate_report(args):
                 ani_estimate = row.get("ANI_Best", "FAIL")
                 break
     except Exception as e:
-        print(f"[Report WARNING] Error leyendo FastANI: {e}")
+        print(f"[Report WARNING] Error reading FastANI output: {e}")
 
     # ==== 5. MLST / Kleborate ====
     st = "FAIL"
@@ -332,7 +332,7 @@ def generate_report(args):
                         resistome_data[col] = row.get(col, "FAIL")
                     break
         except Exception as e:
-            print(f"[Report WARNING] Error leyendo resistoma Klebsiella: {e}")
+            print(f"[Report WARNING] Error reading Klebsiella resistome output: {e}")
     elif module.lower() in ["pseudomonas", "generic"]:
         try:
             if os.path.exists(amr_file):
@@ -347,7 +347,7 @@ def generate_report(args):
                     for c, genes_list in class_genes.items():
                         resistome_data[c] = ";".join(sorted(set(genes_list)))
         except Exception as e:
-            print(f"[Report WARNING] Error leyendo AMRFinder: {e}")
+            print(f"[Report WARNING] Error reading AMRFinder output: {e}")
 
     # ==== 8. Virulence ====
     virulence_data = defaultdict(str)
@@ -367,7 +367,7 @@ def generate_report(args):
                         virulence_data[col] = row.get(col, "FAIL")
                     break
         except Exception as e:
-            print(f"[Report WARNING] Error leyendo viruloma Klebsiella: {e}")
+            print(f"[Report WARNING] Error reading Klebsiella virulence output: {e}")
 
     elif module.lower() in ["pseudomonas", "generic"]:
         try:
@@ -388,7 +388,7 @@ def generate_report(args):
                     virulence_data[f"Virulence_{cat}_count"] = len(gene)
 
         except Exception as e:
-            print(f"[Report WARNING] Error leyendo viruloma anotado: {e}")
+            print(f"[Report WARNING] Error reading annotated virulence output: {e}")
 
     # ==== 9. Write report ====
     report_file = os.path.join(outdir, f"{sample}_final_report.tsv")
@@ -446,6 +446,6 @@ def generate_report(args):
         writer.writerow(headers)
         writer.writerow(row)
 
-    print(f"[Report] Reporte maestro generado: {report_file}")
+    print(f"[Report] Master report generated: {report_file}")
 
     return report_file

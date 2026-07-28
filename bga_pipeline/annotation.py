@@ -6,7 +6,7 @@ from .config import get_database_path, get_env, get_resource
 
 def run_annotation(args):
     """
-    Ejecuta Bakta para la anotación del genoma ensamblado.
+    Run Bakta to annotate the assembled genome.
     """
 
     # Use the sample output directory directly.
@@ -28,7 +28,7 @@ def run_annotation(args):
     bakta_threads = str(get_resource(args, "bakta_threads", default=6))
 
     if not os.path.exists(assembly_fasta):
-        raise FileNotFoundError(f"[Annotation] No se encontró el archivo ensamblado: {assembly_fasta}")
+        raise FileNotFoundError(f"[Annotation] Assembly file not found: {assembly_fasta}")
 
     bakta_cmd = ["conda", "run", "-n", bakta_env,
         "bakta",
@@ -43,5 +43,5 @@ def run_annotation(args):
     with open(log_file, "a") as log:
         subprocess.run(bakta_cmd, check=True, stdout=log, stderr=log)
 
-    print(f"[Annotation] Bakta finalizó. Resultados en: {annotation_dir}")
+    print(f"[Annotation] Bakta completed. Results in: {annotation_dir}")
     return annotation_dir

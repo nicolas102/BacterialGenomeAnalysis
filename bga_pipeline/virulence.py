@@ -9,7 +9,7 @@ from .config import get_database_path
 
 def load_vfdb_metadata(metadata_file):
     """
-    Carga vfdb_metadata.tsv en un diccionario indexado por VFG_ID
+    Load vfdb_metadata.tsv into a dictionary indexed by VFG_ID.
     """
     vfdb = {}
     with open(metadata_file) as f:
@@ -21,7 +21,7 @@ def load_vfdb_metadata(metadata_file):
 
 def extract_vfg_id(sseqid):
     """
-    Extrae el ID VFGxxxxx desde el header de VFDB
+    Extract the VFGxxxxx identifier from a VFDB sequence header.
     """
     m = re.match(r"(VFG\d+)", sseqid)
     return m.group(1) if m else None
@@ -29,17 +29,17 @@ def extract_vfg_id(sseqid):
 
 def run_virulence(args):
     """
-    Análisis de virulencia:
-    - Klebsiella → omitido (Kleborate ya cubre virulencia)
-    - Pseudomonas / Generic → BLAST contra VFDB + anotación por metadata
+    Virulence analysis:
+    - Klebsiella: skipped because Kleborate already covers virulence
+    - Pseudomonas / Generic: BLAST against VFDB followed by metadata annotation
     """
 
     # Kleborate already covers virulence for Klebsiella.
     if args.species and args.species.lower() == "klebsiella":
-        print(f"[Virulence] Omitido: Kleborate ya incluye virulencia para {args.sample}.")
+        print(f"[Virulence] Skipped: Kleborate already includes virulence for {args.sample}.")
         return None
 
-    print(f"[Virulence] Iniciando análisis de virulencia para {args.sample}...")
+    print(f"[Virulence] Starting virulence analysis for {args.sample}...")
 
     # Output directories.
     virulence_dir = os.path.join(args.outdir, "virulence")
@@ -48,7 +48,7 @@ def run_virulence(args):
     # Assembly input.
     assembly_fasta = os.path.join(args.outdir, "assembly", f"{args.sample}.fasta")
     if not os.path.exists(assembly_fasta):
-        raise FileNotFoundError(f"[Virulence] Ensamblado no encontrado: {assembly_fasta}")
+        raise FileNotFoundError(f"[Virulence] Assembly not found: {assembly_fasta}")
 
     # Database paths.
     db_dir = get_database_path(args, "virulence_db")
@@ -57,7 +57,7 @@ def run_virulence(args):
     vfdb_metadata = os.path.join(str(db_dir), "vfdb_metadata.tsv")
 
     if not os.path.exists(vfdb_metadata):
-        raise FileNotFoundError("[Virulence] vfdb_metadata.tsv no encontrado")
+        raise FileNotFoundError("[Virulence] vfdb_metadata.tsv not found")
 
     # Output paths.
     blast_out = os.path.join(virulence_dir, f"{args.sample}_virulence_blast.tsv")
@@ -65,7 +65,7 @@ def run_virulence(args):
     log_file = os.path.join(virulence_dir, "virulence.log")
 
     # Run BLAST.
-    print("[Virulence] Ejecutando BLASTn contra VFDB...")
+    print("[Virulence] Running BLASTn against VFDB...")
     blast_cmd = [
         "blastn",
         "-query", assembly_fasta,
@@ -80,7 +80,7 @@ def run_virulence(args):
     with open(log_file, "a") as log:
         subprocess.run(blast_cmd, check=True, stdout=log, stderr=log)
 
-    print("[Virulence] BLAST finalizado. Procesando resultados...")
+    print("[Virulence] BLAST completed. Processing results...")
 
     # Load VFDB metadata.
     vfdb_meta = load_vfdb_metadata(vfdb_metadata)
@@ -123,8 +123,8 @@ def run_virulence(args):
             writer.writeheader()
             writer.writerows(hits)
 
-        print(f"[Virulence] Viruloma anotado generado: {annotated_out}")
+        print(f"[Virulence] Annotated virulence output generated: {annotated_out}")
     else:
-        print("[Virulence] No se detectaron factores de virulencia significativos.")
+        print("[Virulence] No significant virulence factors were detected.")
 
     return annotated_out

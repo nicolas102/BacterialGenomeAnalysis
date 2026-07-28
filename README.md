@@ -211,6 +211,15 @@ The dashboard includes species-specific comparisons for Assembly/QC, taxonomy,
 resistome and virulence, plus filters by sample name and species mode. Both the
 individual and multi-sample reports share the same light/dark theme.
 
+In **All Samples**, choose a species mode and use **Download selected species
+TSV** to export a compiled TSV. The export preserves the union of all headers
+present in the original `*_final_report.tsv` files for that species. The file
+is created only when the button is clicked and is named
+`bga_<species>_compiled_final_reports.tsv`, making it suitable for downstream
+statistical analysis or visualization. The download includes Excel's `sep=TAB`
+directive so it opens in columns even when the system list separator is not a
+tab; command-line parsers should skip that first directive line if necessary.
+
 If the individual HTML report is stored outside the TSV directory, add an
 optional `report_html` column with its path. Otherwise, the dashboard shows
 `Not available` instead of a broken report link.

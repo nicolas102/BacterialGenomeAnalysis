@@ -25,9 +25,9 @@ class Taxonomy:
 
     def run_fastani(self, args, log_file_path):
         """
-        Ejecuta fastANI para asignación taxonómica usando una base de datos local.
-        Guarda los resultados y genera un resumen con el mejor hit y promedio de ANI.
-        Si --species es pseudomonas o generic, también ejecuta MLST.
+        Run FastANI for taxonomic assignment against a local database.
+        Save the results and generate a summary with the best hit and mean ANI.
+        Run MLST as well when --species is pseudomonas or generic.
         """
 
         # Define paths.

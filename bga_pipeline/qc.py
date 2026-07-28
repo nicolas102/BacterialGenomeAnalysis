@@ -11,9 +11,9 @@ class QualityControl:
 
     def run(self, log_file_path):
         """
-        Ejecuta QC:
-        - Short reads (solo o híbrido): aplica Trimmomatic y guarda forward_paired / reverse_paired en qc/.
-        - Long reads únicamente o genoma ensamblado: se omite QC.
+        Run quality control.
+        - Short reads (standalone or hybrid): run Trimmomatic and save paired reads in qc/.
+        - Long reads only or an assembled genome: QC is skipped.
         """
 
         if self.args.forward and self.args.reverse:

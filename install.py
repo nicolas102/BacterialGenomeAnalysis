@@ -9,29 +9,29 @@ def run(cmd):
 
 def check_binary(binary):
     if shutil.which(binary) is None:
-        print(f"[ERROR] '{binary}' no está disponible en el PATH.")
+        print(f"[ERROR] '{binary}' is not available on PATH.")
         sys.exit(1)
 
 def main():
 
-    print("\n🧬 BacterialGenomeAnalysis – Instalación automática\n")
+    print("\n🧬 BacterialGenomeAnalysis – Automated installation\n")
 
     # 1. Check minimum dependencies.
-    print("🔎 Verificando dependencias...")
+    print("🔎 Checking dependencies...")
     check_binary("conda")
 
     # Mamba is preferred but not required.
     mamba_available = shutil.which("mamba") is not None
     manager = "mamba" if mamba_available else "conda"
 
-    print(f"✔ Usando gestor de entornos: {manager}")
+    print(f"✔ Using environment manager: {manager}")
 
     # 2. Create the main pipeline environment.
-    print("\n📦 Creando entorno principal BGA...")
+    print("\n📦 Creating the main BGA environment...")
     run(f"{manager} env create -f environment.yml")
 
     # 3. Bakta environment (pinned version and Diamond downgrade).
-    print("\n🧬 Creando entorno bakta_env (bakta 1.12.0 + pyhmmer 0.12.0)...")
+    print("\n🧬 Creating bakta_env (bakta 1.12.0 + pyhmmer 0.12.0)...")
     run(
         f"{manager} create -y -n bakta_env "
         "-c conda-forge -c bioconda "
@@ -39,7 +39,7 @@ def main():
     )
 
     # 4. MLST environment.
-    print("\n🧬 Creando entorno mlst_env...")
+    print("\n🧬 Creating mlst_env...")
     run(
         f"{manager} create -y -n mlst_env "
         "-c conda-forge -c bioconda "
@@ -47,7 +47,7 @@ def main():
     )
 
     # 5. MOB-suite environment.
-    print("\n🧬 Creando entorno mob_suite_env...")
+    print("\n🧬 Creating mob_suite_env...")
     run(
         f"{manager} create -y -n mob_suite_env "
         "-c conda-forge -c bioconda "
@@ -55,10 +55,10 @@ def main():
     )
 
     # 6. Final user-facing message.
-    print("\n✅ Instalación completada con éxito\n")
-    print("👉 Para comenzar:")
+    print("\n✅ Installation completed successfully\n")
+    print("👉 To get started:")
     print("   conda activate BGA\n")
-    print("👉 Bakta se ejecuta desde:")
+    print("👉 Run Bakta from:")
     print("   conda activate bakta_env\n")
     print("👉 MLST:")
     print("   conda activate mlst_env\n")
@@ -69,5 +69,5 @@ if __name__ == "__main__":
     try:
         main()
     except subprocess.CalledProcessError as e:
-        print("\n❌ Error durante la instalación")
+        print("\n❌ Installation error")
         sys.exit(1)

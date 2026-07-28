@@ -16,7 +16,7 @@ def run(cmd, log_file=None):
 
 def run_plasmid_analysis(args, assembly_fasta, log_file):
     """
-    Identificación y reconstrucción de plásmidos usando MOB-suite (mob_recon)
+    Identify and reconstruct plasmids with MOB-suite (mob_recon).
     """
     print("[Plasmid] Plasmid analysis enabled.")
 

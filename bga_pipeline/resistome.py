@@ -6,12 +6,12 @@ from .config import get_database_path, get_resource
 
 def get_latest_amrfinder_db(base_path):
     """
-    Retorna la ruta a la base de datos AMRFinderPlus más reciente
-    cuyo nombre inicie por '20'.
+    Return the path to the most recent AMRFinderPlus database whose name starts
+    with '20'.
     """
     if not os.path.exists(base_path):
         raise FileNotFoundError(
-            f"[Resistome] Directorio de bases AMRFinder no encontrado: {base_path}"
+            f"[Resistome] AMRFinder database directory not found: {base_path}"
         )
 
     candidates = [
@@ -21,7 +21,7 @@ def get_latest_amrfinder_db(base_path):
 
     if not candidates:
         raise FileNotFoundError(
-            f"[Resistome] No se encontraron bases AMRFinder válidas en: {base_path}"
+            f"[Resistome] No valid AMRFinder databases found in: {base_path}"
         )
 
     # Lexicographic ordering works because the format is YYYY-MM-DD.X.
@@ -31,10 +31,10 @@ def get_latest_amrfinder_db(base_path):
 
 def run_resistome(args):
     """
-    Ejecuta el análisis del resistoma dependiendo del género tomado desde --species:
+    Run resistome analysis according to the --species mode:
     - Klebsiella: Kleborate
-    - Pseudomonas: AMRFinderPlus con nucleótidos y opción -O Pseudomonas_aeruginosa
-    - Otros géneros (generic): AMRFinderPlus con nucleótidos (sin -O)
+    - Pseudomonas: AMRFinderPlus using nucleotide input and -O Pseudomonas_aeruginosa
+    - Generic: AMRFinderPlus using nucleotide input without -O
     """
 
     # Define paths.
@@ -51,7 +51,7 @@ def run_resistome(args):
 
     # Verify that the assembly and optional annotation exist.
     if not os.path.exists(assembly_file):
-        raise FileNotFoundError(f"[Resistome] No se encontró el archivo ensamblado: {assembly_file}")
+        raise FileNotFoundError(f"[Resistome] Assembly file not found: {assembly_file}")
 
     # Determine the species mode.
     genus = args.species.split()[0].lower() if args.species else "generic"
@@ -73,7 +73,7 @@ def run_resistome(args):
     # Select the tool according to the species mode.
     with open(log_file_path, "a") as log:
         if genus == "klebsiella":
-            print(f"[Resistome] Ejecutando Kleborate para {args.sample}...")
+            print(f"[Resistome] Running Kleborate for {args.sample}...")
             output_file = os.path.join(resistome_dir, f"{args.sample}_kleborate.txt")
             tool_used = "Kleborate"
 
@@ -86,7 +86,7 @@ def run_resistome(args):
             ]
 
         elif genus == "pseudomonas":
-            print(f"[Resistome] Ejecutando AMRFinderPlus (Pseudomonas mode) para {args.sample}...")
+            print(f"[Resistome] Running AMRFinderPlus (Pseudomonas mode) for {args.sample}...")
             output_file = os.path.join(resistome_dir, f"{args.sample}_amrfinder.txt")
             tool_used = "AMRFinderPlus"
 
@@ -103,7 +103,7 @@ def run_resistome(args):
                 cmd.extend(["-a", "bakta"])
 
         else:
-            print(f"[Resistome] Ejecutando AMRFinderPlus (generic mode) para {args.sample}...")
+            print(f"[Resistome] Running AMRFinderPlus (generic mode) for {args.sample}...")
             output_file = os.path.join(resistome_dir, f"{args.sample}_amrfinder.txt")
             tool_used = "AMRFinderPlus"
 
@@ -125,7 +125,7 @@ def run_resistome(args):
             result_status = "Success"
         except subprocess.CalledProcessError as e:
             log.write(f"[Resistome] Error: {e}\n")
-            print(f"[Error] {tool_used} failed. Revisa el log: {log_file_path}")
+            print(f"[Error] {tool_used} failed. Check the log: {log_file_path}")
 
     # Write the execution summary.
     with open(summary_file, "a") as summary:
@@ -133,7 +133,7 @@ def run_resistome(args):
             summary.write("Sample\tTool\tStatus\tResult_File\n")
         summary.write(f"{args.sample}\t{tool_used}\t{result_status}\t{os.path.basename(output_file)}\n")
 
-    print(f"[Resistome] {tool_used} finalizado. Resultados en: {output_file}")
-    print(f"[Resistome] Resumen guardado en: {summary_file}")
+    print(f"[Resistome] {tool_used} completed. Results in: {output_file}")
+    print(f"[Resistome] Summary saved to: {summary_file}")
 
     return output_file, summary_file
