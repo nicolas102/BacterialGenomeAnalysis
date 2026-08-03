@@ -352,9 +352,9 @@ def main():
         if args.samples_file or args.dashboard_manifest:
             parser.error("--install_db cannot be used with multi-sample dashboard options")
         ExternalDB(args.outdir if args.outdir else None, args.config_data).install_all({
-            "VFDB.fas": "https://zenodo.org/records/18444077/files/VFDB.fas?download=1",
-            "vfdb_metadata.tsv": "https://zenodo.org/records/18444077/files/vfdb_metadata.tsv?download=1",
-            "fastani_ref.tar.gz": "https://zenodo.org/records/18444077/files/fastani_ref.tar.gz?download=1",
+            "VFDB.fas": "https://zenodo.org/records/21781105/files/VFDB.fas?download=1",
+            "vfdb_metadata.tsv": "https://zenodo.org/records/21781105/files/vfdb_metadata.tsv?download=1",
+            "fastani_ref.tar.gz": "https://zenodo.org/records/21781105/files/fastani_ref.tar.gz?download=1",
         })
         print("[INFO] Database installation complete. Exiting.")
         return
