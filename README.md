@@ -367,3 +367,7 @@ Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification sche
 Developed by Nicolás Forero P.
 BGA Pipeline · 2025
 Modular and reproducible bacterial genomics analysis framework.
+
+## License
+
+BGA is distributed under the MIT License. See the LICENSE file for details.
