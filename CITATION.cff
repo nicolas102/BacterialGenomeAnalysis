@@ -2,7 +2,7 @@ cff-version: "1.2.0"
 message: >-
   Cite BGA as software. Version 0.1.0 is in development. Identify the exact
   revision used in your study. Cite external datasets and tools separately
-  when applicable.
+  when applicable. Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished).
 type: software
 title: "BGA: Bacterial Genome Analysis"
 authors:

@@ -352,7 +352,9 @@ The single-sample report and multi-sample dashboard reflect execution status. A 
 
 **Nicolás Forero Pineda** · Universidad El Bosque, Grupo de investigación RAEH · [ORCID 0000-0003-2421-5674](https://orcid.org/0000-0003-2421-5674)
 
-Use the revision you actually evaluated. The example below identifies the public snapshot reviewed before the first release. The development version is **0.1.0**. No software DOI is claimed.
+Use the revision you actually evaluated. The example below identifies the public snapshot reviewed before the first release. The development version is **0.1.0**.
+
+**Software DOI (reserved on Zenodo)** `10.5281/zenodo.25308095`. The record is unpublished. Cite the source revision until the DOI is active.
 
 > Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0, in development; commit b486c212babf) [Computer software]. GitHub. [Source snapshot](https://github.com/nicolas102/BacterialGenomeAnalysis/tree/b486c212babfe543b76fec54da17e4490920607e)
 

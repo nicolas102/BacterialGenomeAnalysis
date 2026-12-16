@@ -1,6 +1,7 @@
 /* Bibliography widget shared by Pages and standalone reports. No network requests. */
 (() => {
   const {meta, cff} = window.bgaCitation;
+  const reserved = !meta.doi && !meta['date-released'] && meta.message.match(/Software DOI (10\.5281\/zenodo\.\d+) is reserved/)?.[1];
   const repo = meta['repository-code'];
   const data = meta.references[0];
   function download(text, name, type) {
@@ -22,6 +23,7 @@
     const details = [];
     if (version) details.push('Version ' + version + (record['date-released'] ? '' : ', in development'));
     if (revision) details.push('commit ' + revision.slice(0, 12));
+    if (version && reserved) details.push('reserved DOI ' + reserved + ' (unpublished)');
     const suffix = details.length ? ' (' + details.join('; ') + ')' : '';
     const key = 'ForeroPineda' + (year || 'ND') + (dataset ? 'Databases' : 'BGA');
     const fields = {
@@ -120,7 +122,7 @@ pre.structured{font:13px/1.65 Consolas,monospace}
           historical ? 'The original report did not record a BGA version. This citation identifies the project only. Verify the revision before submitting your manuscript.' :
           mismatch ? 'Report version: '+attr.reportVersion+'. This general citation does not assign a release DOI to this report.' :
           released ? 'BGA '+meta.version+' · '+meta['date-released'] :
-          'BGA '+meta.version+' · In development. '+(revision?'The citation identifies the displayed source revision. ':'')+'No software DOI has been assigned here. Cite the revision you used.';
+          'BGA '+meta.version+' · In development. '+(revision?'The citation identifies the displayed source revision. ':'')+(reserved ? 'Zenodo DOI ' + reserved + ' is reserved and will become active on publication. ' : '') + 'Cite the revision you used.';
       }
       root.querySelectorAll('[data-work]').forEach(b=>b.onclick=()=>{work=b.dataset.work;refresh()});
       root.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>{format=b.textContent;refresh()});

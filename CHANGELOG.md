@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-**Target version 0.1.0** · No release date or software DOI has been assigned.
+**Target version 0.1.0** · Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date has been set.
 
 ### Added
 

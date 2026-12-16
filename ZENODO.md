@@ -1,6 +1,6 @@
 # BGA software · proposed Zenodo metadata
 
-**Local review draft, 16 December 2026.** No software DOI has been reserved, published or verified. No release date is assigned. This draft is separate from the existing dataset record.
+**Local review draft, 16 December 2026.** Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date is assigned. This draft is separate from the existing dataset record.
 
 | Field | Proposed value |
 | --- | --- |
