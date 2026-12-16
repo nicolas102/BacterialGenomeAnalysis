@@ -18,7 +18,7 @@ const menu = [
   ['Genome analysis'],['assembly','Assembly & QC','▥'],['taxonomy','Taxonomy','◇'],
   ['annotation','Annotation','≡'],['resistome','Resistome','◌'],['virulence','Virulence','▦'],['plasmids','Plasmids','◎'],
   ['Reports'],['samples','All samples','▤'],['reports','Individual reports','↗'],['export','Export','↓'],
-  ['Documentation'],['methods','Methods & versions','¶'],['references','References','§']
+  ['Documentation'],['methods','Methods & versions','¶'],['references','Cite & references','§']
 ];
 function toggleMenu(open) {
   document.body.classList.toggle('open',open);

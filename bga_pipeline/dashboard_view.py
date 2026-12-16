@@ -1,7 +1,6 @@
 """Render a standalone presentation from previously prepared dashboard data."""
 
 from base64 import b64encode
-from importlib.metadata import PackageNotFoundError, version
 from math import isfinite
 from pathlib import Path
 
@@ -22,10 +21,8 @@ def _percentage(value):
 def _render(template, scripts, styles, report_version, **context):
     """Inline trusted layout assets; escape all sample-supplied text."""
     if report_version is None:
-        try:
-            report_version = version("bga_pipeline")
-        except PackageNotFoundError:
-            report_version = "version not recorded"
+        from . import __version__
+        report_version = __version__
     env = Environment(loader=FileSystemLoader(ASSETS), autoescape=True)
 
     def bundle(names):
@@ -35,7 +32,7 @@ def _render(template, scripts, styles, report_version, **context):
         version=report_version,
         logo=b64encode((ASSETS / "logo.png").read_bytes()).decode("ascii"),
         css=bundle(("dashboard.css", *styles)),
-        javascript=bundle(("figure_export.js", *scripts)),
+        javascript=bundle(("citation-data.js", "citation.js", "figure_export.js", *scripts)),
         **context,
     )
 

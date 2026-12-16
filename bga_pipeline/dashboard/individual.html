@@ -27,7 +27,7 @@
     <div class="navlabel">Report</div>
     <button class="navtab" data-page="export"><i aria-hidden="true">↓</i>Export</button>
     <button class="navtab" data-page="methods"><i aria-hidden="true">¶</i>Methods &amp; versions</button>
-    <button class="navtab" data-page="references"><i aria-hidden="true">§</i>References</button>
+    <button class="navtab" data-page="references"><i aria-hidden="true">§</i>Cite &amp; references</button>
   </nav>
   <div class="foot">BGA · {{ version }}<br>Offline report</div>
 </aside>
@@ -104,7 +104,9 @@
       <p>The status summary counts recorded modules. Skipped modules are shown separately. Unavailable information is not a negative result.</p>
     </div>
   </section>
-  <section class="section" id="references"><h2>References</h2><div class="panel">
+  <section class="section" id="references"><h2>How to cite BGA</h2>
+    <bga-citation data-report-version="{{ version }}"></bga-citation>
+    <h2>References</h2><div class="panel">
     <p>Project bibliography. Inclusion does not establish that a tool ran for this sample. DOI links require internet access.</p>
     <ol>{% include "references.html" %}</ol>
   </div></section>

@@ -7,11 +7,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
 
-[Project website][bga-site] · [Individual report](#individual-html-report) · [Dashboard](#multi-sample-dashboard) · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
+[Project website][bga-site] · [Individual report](#individual-html-report) · [Dashboard](#multi-sample-dashboard) · [How to cite BGA](#how-to-cite-bga) · [References](#references)
 
 </div>
 
 [bga-site]: https://nicolas102.github.io/BacterialGenomeAnalysis/
+
+**0.1.0 in development** · [Changelog](CHANGELOG.md) · [Validation and limitations](VALIDATION.md) · [Citation metadata](CITATION.cff)
 
 BGA is a modular Python project for bacterial genome analysis. It accepts sequencing reads or assembled genomes and presents results in interactive HTML reports and structured TSV summaries.
 
@@ -346,6 +348,24 @@ conda remove --name kleborate_env --all
 
 The single-sample report and multi-sample dashboard reflect execution status. A failed optional module does not prevent the other modules from running. The final TSV stores machine-readable `Status: <module>` columns. If Kleborate fails, virulence results are not available; no absence of virulence factors is inferred. Check the sample pipeline log for CheckM2 and the resistome-specific log for Kleborate.
 
+## How to cite BGA
+
+**Nicolás Forero Pineda** · Universidad El Bosque, Grupo de investigación RAEH · [ORCID 0000-0003-2421-5674](https://orcid.org/0000-0003-2421-5674)
+
+Use the revision you actually evaluated. The example below identifies the public snapshot reviewed before the first release. The development version is **0.1.0**. No software DOI is claimed.
+
+> Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0, in development; commit b486c212babf) [Computer software]. GitHub. [Source snapshot](https://github.com/nicolas102/BacterialGenomeAnalysis/tree/b486c212babfe543b76fec54da17e4490920607e)
+
+[Copy APA, BibTeX, Vancouver or RIS](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#citation) or open [CITATION.cff](CITATION.cff). The same citation panel is available offline under **Cite & references** in both HTML reports.
+
+### External databases
+
+If you used the August 2026 dataset, cite it separately from the software:
+
+> Forero Pineda, N. (2026). *Bacterial Genome Analyzer (BGA - Pipeline) - External Databases* [Data set]. Zenodo. [https://doi.org/10.5281/zenodo.21781105](https://doi.org/10.5281/zenodo.21781105)
+
+The [Zenodo dataset record](https://zenodo.org/records/21781105) identifies one edition of the external databases. Cite the edition you used and the relevant original publications below. This DOI does not identify BGA software.
+
 ## References
 
 **Bakta – Genome annotation**<br>
@@ -384,4 +404,4 @@ Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification sche
 
 ## Author and license
 
-Developed by Nicolás Forero Pineda. Distributed under the [MIT License](LICENSE).
+Developed by [Nicolás Forero Pineda](https://orcid.org/0000-0003-2421-5674), Universidad El Bosque, Grupo de investigación RAEH. Distributed under the [MIT License](LICENSE).

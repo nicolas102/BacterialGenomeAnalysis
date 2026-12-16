@@ -20,7 +20,7 @@
 <main class="wrap manual">
 <aside><small>On this page</small><a href="#installation">Installation</a><a href="#configuration">Configuration</a><a href="#execution">Execution</a><a href="#examples">Usage examples</a><a href="#individual">Individual report</a><a href="#dashboard">Multi-sample dashboard</a><a href="#output">Output structure</a><a href="#removal">Environment removal</a><a href="#citation">How to cite BGA</a><a href="#references">References</a></aside>
 <div class="content">
-<small>Documentation / Linux</small>
+<small>Documentation / Linux · 0.1.0 in development</small>
 <h1>Project guide</h1>
 <p>Install and configure BGA, run bacterial genome analyses from sequencing reads or assembled genomes, and explore individual and multi-sample reports.</p>
 <section id="installation"><h2>Installation</h2>
@@ -323,8 +323,14 @@ conda remove --name kleborate_env --all</code></pre>
 </div>
 </section>
 <section id="citation"><h2>How to cite BGA</h2>
-<p>Replace the bracketed fields with the year and revision you used. Include the relevant publications below separately.</p>
-<blockquote>Forero Pineda, N. ([year]). <i>BGA: Bacterial Genome Analysis</i> [Computer software, version or commit]. <a href="https://github.com/nicolas102/BacterialGenomeAnalysis">GitHub repository</a>.</blockquote></section>
+<p>Choose the work you used and the citation format required by your journal. The individual report and multi-sample dashboard also include this panel under <strong>Cite &amp; references</strong>.</p>
+<bga-citation data-revision="b486c212babfe543b76fec54da17e4490920607e" data-year="2026">
+<p>Nicolás Forero Pineda · Universidad El Bosque, Grupo de investigación RAEH. Cite the software separately from the <a href="https://zenodo.org/records/21781105">external databases</a>.</p>
+</bga-citation>
+<h3>External databases</h3>
+<p>Forero Pineda, N. (2026). <i>Bacterial Genome Analyzer (BGA - Pipeline) - External Databases</i> [Data set]. Zenodo. <a href="https://doi.org/10.5281/zenodo.21781105">doi:10.5281/zenodo.21781105</a></p>
+<p>This identifier covers the dataset published on 3 August 2026. If you used another edition, cite its own record. Cite the original publications for any relevant third-party resources as well.</p>
+</section>
 <section id="references"><h2>References</h2>
 <label for="filter" hidden>Filter by tool, author or title</label><input id="filter" type="search" hidden><p role="status"></p>
 <ol><li><strong>Bakta – Genome annotation</strong><p>Schwengers O, Jelonek L, Dieckmann MA, Beyvers S, Blom J, Goesmann A. Bakta: rapid and standardized annotation of bacterial genomes via alignment-free sequence identification. Microb Genom. 2021;7(11):000685.</p><a href="https://doi.org/10.1099/mgen.0.000685">doi:10.1099/mgen.0.000685 ↗</a></li>
@@ -346,5 +352,7 @@ conda remove --name kleborate_env --all</code></pre>
 <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/issues">Issues ↗</a>
 <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/blob/main/LICENSE">MIT License ↗</a>
 </div></footer>
+<script src="../bga_pipeline/dashboard/citation-data.js"></script>
+<script src="../bga_pipeline/dashboard/citation.js"></script>
 </body>
 </html>
