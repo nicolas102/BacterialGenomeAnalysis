@@ -4,6 +4,7 @@ setup(
     name="bga_pipeline",
     version="0.1.0",
     packages=find_packages(),
+    package_data={"bga_pipeline": ["dashboard/*.html", "dashboard/*.css", "dashboard/*.js", "dashboard/*.png"]},
     install_requires=[
         "pyyaml",
         "biopython",

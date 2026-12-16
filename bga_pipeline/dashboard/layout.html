@@ -1,0 +1,47 @@
+<aside class="sidebar" id="rail">
+  <div class="brand"><img src="data:image/png;base64,{{ logo }}" alt="BGA"><div>BGA <small>Genome Analysis</small></div></div>
+  <nav aria-label="Dashboard"></nav>
+  <div class="foot">BGA · {{ version }}<br>Offline dashboard</div>
+</aside>
+<main class="main">
+  <header>
+    <button id="menu" aria-expanded="false" aria-controls="rail">☰ Menu</button>
+    <div class="identity"><small>Multi-sample dashboard</small><h1>{{ batch_name|e }}</h1></div>
+    <div class="actions"><button id="theme">Light mode</button><button class="primary" id="export">Export ↓</button></div>
+  </header>
+  <div class="meta">Generated {{ date }} <span>·</span> {{ total }} samples{% if version != 'version not recorded' %} <span>·</span> BGA {{ version }}{% endif %}</div>
+  <div class="section active" id="sec-overview">
+    <div class="cards">
+      <article><small>Samples</small><b>{{ total }}</b><span>Across the batch</span></article>
+      <article class="ok"><small>Completed</small><b>{{ completed }}</b><span>{{ "%.1f"|format(success_rate) }}% of the batch</span></article>
+      <article class="warn"><small>Warnings</small><b>{{ warning }}</b><span>Partial results</span></article>
+      <article class="bad"><small>Failed</small><b>{{ failed }}</b><span>Incomplete runs</span></article>
+    </div>
+    <div class="grid-2">
+      <div class="panel"><h3>Execution status</h3><p class="panel-sub">Reported outcomes across all samples</p><div id="outcomes"></div></div>
+      <div class="panel"><h3>Assembly &amp; quality</h3><p class="panel-sub">Batch averages from the original report</p>
+        <div id="quality"></div>
+        <div class="metric">Mean N50 <b id="n50">{{ avg_n50_fmt }} bp</b></div>
+      </div>
+    </div>
+    <div class="panel"><div class="line"><h3>Module status</h3><button data-page="execution">Details →</button></div>
+      <p class="panel-sub">Reported per sample · Select a sample to open its report</p><div id="matrix"></div></div>
+  </div>
+  <div class="section" id="sec-execution"><h2>Execution status</h2><div class="panel" id="details"></div></div>
+  <div class="section" id="sec-annotation"><h2>Annotation</h2><div class="panel" id="annotation"></div></div>
+  <div class="section" id="sec-plasmids"><h2>Plasmids</h2><div class="panel" id="plasmids"></div></div>
+  <div class="section" id="sec-reports"><h2>Individual reports</h2><div id="reports" class="panel"></div></div>
+  <div class="section" id="sec-export"><h2>Export</h2><div class="panel">
+    <h3>Data &amp; figures</h3><p>Download the filtered rows and selected columns from All samples, or print the current overview. Select Save as PDF in the print dialog.</p>
+    <div class="actions"><button id="saveTable" class="primary">Table · TSV</button><button id="overviewPrint">Overview · PDF</button></div>
+    <p>Use SVG or PNG beside each figure to save a chart. Original compiled TSV files are available by group in All samples.</p>
+    <button data-page="samples">All samples →</button>
+  </div></div>
+  <div class="section" id="sec-methods"><h2>Methods &amp; versions</h2>
+    <div class="panel"><h3>Report provenance</h3><p>Batch: {{ batch_name|e }} · Generated {{ date }} · BGA {{ version }}</p>
+    <p>Duration and individual program versions were not provided in the dashboard data. See the original run records for details.</p>
+    <h3>Reading this dashboard</h3><p>Sample outcomes and module statuses are separate. The matrix uses reported status fields from the bundled summaries. A dash means the status was not recorded. Missing results are not negative results.</p>
+    <p>Assembly lengths and N50 are shown in base pairs. Completeness and contamination are separate percentages. Overview averages are supplied by the report generator. Counts in group charts refer to samples in the displayed group.</p>
+    <p>The dashboard works offline. Individual reports require the original sample folders alongside this file. DOI links require internet access.</p></div>
+  </div>
+  <div class="section" id="sec-references"><h2>References</h2><div class="panel"><p>Project bibliography · Inclusion does not indicate that a tool ran in this batch.</p><ol>{% include "references.html" %}</ol></div></div>

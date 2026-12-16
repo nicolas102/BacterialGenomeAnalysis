@@ -106,3 +106,7 @@ th,td{padding:8px 4px;font-size:.85rem}
 .snippet button:hover{background:#d5ef85}
 .snippet button:focus-visible{outline:2px solid white;outline-offset:3px}
 .snippet code,.snippet span{background:none;padding:0;color:#ddf5ad;font-size:.92rem;font-weight:400}
+.dashboard-preview{margin:26px 0}
+.dashboard-preview.wrap{margin:44px auto 0}
+.dashboard-preview img{border-radius:14px;border:1px solid var(--line);height:auto;width:100%}
+.dashboard-preview figcaption{font-size:.92rem;color:#516169;margin-top:8px}

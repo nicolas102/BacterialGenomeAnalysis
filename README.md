@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
 
-[Project website][bga-site] · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
+[Project website][bga-site] · [Dashboard](#multi-sample-dashboard) · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
 
 </div>
 
@@ -24,6 +24,24 @@ BGA is a modular Python project for bacterial genome analysis. It accepts sequen
 | Genome profiles | Taxonomy, functional annotation, resistance, virulence factors and plasmids |
 | Reports | Interactive HTML with light and dark themes, tab-separated summaries |
 | Platform | Linux, Ubuntu 20.04+ recommended. The project also documents SLURM environments. |
+
+## Multi-sample dashboard
+
+Open `bga_multi_sample_dashboard.html` in a browser. Its charts, fonts and controls work offline. The sidebar groups 13 views under General, Genome analysis, Reports and Documentation.
+
+![BGA dashboard with three fictional samples, two completed and one with a warning](docs/dashboard-demo.png)
+
+*Illustrative data only.* The top cards show sample outcomes. The matrix below shows each module separately. A dash means the status was not recorded.
+
+| Task | Where to look |
+| --- | --- |
+| Review a batch | **Overview** separates execution status from completeness, contamination and mean N50. |
+| Inspect a sample | Select its name in **Module status** or open **Individual reports**. Keep the linked reports in their original relative locations. |
+| Compare records | **All samples** offers search, group filters, sorting, pagination, a column chooser and compact rows. |
+| Save a figure | Use **SVG** or **PNG** beside a chart. **Export → Overview · PDF** opens the browser print dialog. |
+| Save a table | **Export → Table · TSV** saves filtered rows across pages and visible columns. The group download in **All samples** retains the original compiled fields. |
+
+[Read the dashboard guide](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#dashboard)
 
 ## Repository map
 
@@ -182,8 +200,8 @@ bga --generate-multi-dashboard existing_reports.tsv --outdir /results/dashboard
 ```
 
 The dashboard includes species-specific comparisons for Assembly/QC, taxonomy,
-resistome and virulence, plus filters by sample name and species mode. Both the
-individual and multi-sample reports share the same light/dark theme.
+resistome and virulence, plus a full-table search and a group filter. Both
+individual and multi-sample reports offer light and dark themes.
 
 In **All Samples**, choose a species mode and use **Download selected species
 TSV** to export a compiled TSV. The export preserves the union of all headers

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ batch_name }} · BGA multi-sample dashboard</title>
+<style>{{ css|safe }}</style>
+</head>
+<body>
+{% include "layout.html" %}
+    <!-- ============ ASSEMBLY & QC ============ -->
+    <div id="sec-assembly" class="section">
+      <h2>Assembly &amp; QC</h2>
+      {% for group in assembly_groups %}
+      <h3 class="group-title">{{ group.label }}</h3>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>N50 by sample</h3>
+          <div class="panel-sub">Contiguity comparison across completed samples</div>
+          <canvas id="n50Chart-{{ group.id }}"></canvas>
+        </div>
+        <div class="panel">
+          <h3>Genome size by sample</h3>
+          <div class="panel-sub">Assembly span (bp)</div>
+          <canvas id="genomeSizeChart-{{ group.id }}"></canvas>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Completeness vs. contamination</h3>
+          <div class="panel-sub">CheckM2 quality per sample</div>
+          <canvas id="scatterChart-{{ group.id }}"></canvas>
+        </div>
+        <div class="panel">
+          <h3>Sequence types (ST)</h3>
+          <div class="panel-sub">Most frequent MLST sequence types in this batch</div>
+          <div class="bubble-grid">
+            {% for st, n in group.st %}
+              <div class="bubble">
+                <div class="ring"><span>{{ n }}</span></div>
+                <div><div class="tx-name">ST {{ st }}</div><div class="tx-count">{{ n }} sample{{ 's' if n != 1 else '' }}</div></div>
+              </div>
+            {% else %}
+              <p style="color:var(--text-dim); font-size:13px;">No ST data available.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% else %}<p class="empty-chart">No assembly charts available.</p>{% endfor %}
+    </div>
+
+    <!-- ============ TAXONOMY ============ -->
+    <div id="sec-taxonomy" class="section">
+      <h2>Taxonomy</h2>
+      {% for group in taxonomy_groups %}
+      <div class="panel">
+        <h3>{{ group.label }} taxonomy</h3>
+        <div class="panel-sub">Taxonomic assignments within {{ group.label }} samples</div>
+        <div class="bubble-grid">
+          {% for tax, n in group.taxa %}
+            <div class="bubble">
+              <div class="ring"><span>{{ n }}</span></div>
+              <div><div class="tx-name">{{ tax }}</div><div class="tx-count">{{ n }} sample{{ 's' if n != 1 else '' }}</div></div>
+            </div>
+          {% else %}
+            <p style="color:var(--text-dim); font-size:13px;">No taxonomy data available.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}<p class="empty-chart">No completed samples are available for taxonomy comparison.</p>{% endfor %}
+    </div>
+
+    <!-- ============ RESISTOME ============ -->
+    <div id="sec-resistome" class="section">
+      <h2>Resistome</h2>
+      {% for group in resistome_groups %}
+      <div class="panel" style="margin-bottom:20px;">
+        <h3>{{ group.label }} resistome</h3>
+        <div class="panel-sub">Detected resistance classes/markers for {{ group.label }} samples only</div>
+        <canvas id="resistomeChart-{{ group.id }}"></canvas>
+      </div>
+      {% else %}<p class="empty-chart">No resistome chart data available.</p>{% endfor %}
+    </div>
+
+    <!-- ============ VIRULENCE ============ -->
+    <div id="sec-virulence" class="section">
+      <h2>Virulence</h2>
+      {% for group in virulence_groups %}
+      <div class="panel" style="margin-bottom:20px;">
+        <h3>{{ group.label }} virulence</h3>
+        <div class="panel-sub">Detected virulence categories for {{ group.label }} samples only</div>
+        <canvas id="virulenceChart-{{ group.id }}"></canvas>
+      </div>
+      {% else %}<p class="empty-chart">No virulence chart data available.</p>{% endfor %}
+    </div>
+
+    <!-- ============ SAMPLES TABLE ============ -->
+    <div id="sec-samples" class="section">
+      <div class="table-wrap">
+        <h3 style="margin:2px 0 14px;">All samples</h3>
+        <div class="quick-filters">
+          <input id="sampleFilter" type="search" placeholder="Filter by sample name">
+          <select id="speciesFilter"><option value="">All species modes</option><option value="klebsiella">Klebsiella</option><option value="pseudomonas">Pseudomonas</option><option value="generic">Generic</option></select>
+          <button id="downloadCompiledTsv" type="button" disabled>Download selected species TSV</button>
+        </div>
+        <table id="samplesTable" class="display">
+          <thead>
+            <tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              {% for col in columns %}
+                <td>
+                  {% if col == 'Status' %}
+                    <span class="badge {{ row[col].lower() }}">{{ status_labels.get(row[col], status_labels["not_available"]) }}</span>
+                  {% elif col == 'Report' and row['Status'] != 'failed' and row['Report'] %}
+                    <a href="{{ row[col] }}" target="_blank">View report</a>
+                  {% elif col == 'Report' %}
+                    Not available
+                  {% else %}
+                    {{ row.get(col, 'NA') }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+</main>
+<script>
+const statusData = {{ status_counts|tojson }};
+const assemblyGroups = {{ assembly_groups|tojson }};
+const resistomeGroups = {{ resistome_groups|tojson }};
+const virulenceGroups = {{ virulence_groups|tojson }};
+const compiledTsvContentBySpecies = {{ compiled_tsv_content_by_species|tojson }};
+const qualityValues = {{ quality_values|tojson }};
+{{ javascript|safe }}
+</script>
+</body>
+</html>

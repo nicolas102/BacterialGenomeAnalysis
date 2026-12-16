@@ -229,6 +229,22 @@ SAMPLE_03	generic	NA	NA	NA	NA	assemblies/SAMPLE_03.fasta</code></pre>
 <p>The two skip flags may also be used individually to omit the corresponding analysis module.</p>
 </section>
 <section id="dashboard"><h2>Multi-sample dashboard</h2>
+<p>Open <code>bga_multi_sample_dashboard.html</code> in a browser. The dashboard works offline and offers light and dark modes. On smaller screens, open <strong>Menu</strong> to switch views.</p>
+<figure class="dashboard-preview">
+<a href="dashboard-demo.png"><img src="dashboard-demo.png" loading="lazy" alt="Example batch with two completed samples, one warning and individual module statuses"></a>
+<figcaption>Fictional data · Select the image for a full-size view.</figcaption>
+</figure>
+<h3>Read the overview</h3>
+<p>The cards count samples. The matrix shows the status of each module within each sample. A dash means no status was recorded. Completeness and contamination use separate percentage bars. Mean N50 is shown in base pairs.</p>
+<p>Select a sample name to open its individual report. Keep the original folder layout when moving linked files. The dashboard itself needs no network connection. DOI links open online.</p>
+<h3>Choose an export</h3>
+<ul>
+<li><strong>Figures.</strong> Choose SVG for scalable artwork or PNG for a raster image. Expand Data below a detail chart to see its values.</li>
+<li><strong>Filtered table.</strong> In All samples, search, sort and choose visible columns. Export → Table · TSV includes all matching pages.</li>
+<li><strong>Group summary.</strong> Select a group in All samples to download its compiled TSV with original fields.</li>
+<li><strong>Overview.</strong> Choose Export → Overview · PDF and select Save as PDF in your browser.</li>
+</ul>
+<h3>Dashboard files</h3>
 <p>To compare individual reports generated in separate runs without rerunning genome analyses, create a tab-delimited manifest named <code>existing_reports.tsv</code> with the columns <code>sample</code> and <code>report_tsv</code>. Paths can be relative to the manifest location.</p>
 <div class="snippet" id="command-21">
   <div><strong>existing_reports.tsv</strong><button type="button" aria-label="Copy code for existing_reports.tsv" hidden>Copy</button></div>
@@ -250,7 +266,7 @@ KPN_assembly	TSV/KPN_assembly_final_report.tsv	HTML/KPN_assembly_final_report.ht
   <span role="status"></span>
 </div>
 <h3>Compare and export results</h3>
-<p>The dashboard includes species-specific comparisons for Assembly/QC, taxonomy, resistome and virulence, along with filters by sample name and species mode. Individual and multi-sample reports share the same light/dark theme.</p>
+<p>Use Methods &amp; versions to check report provenance and References to browse the project bibliography. A listing in References does not establish that a tool ran in the batch.</p>
 <p>In <strong>All Samples</strong>, select a species mode and click <strong>Download selected species TSV</strong>. The export includes the union of all original <code>*_final_report.tsv</code> headers for that species. It is generated only when clicked and named <code>bga_&lt;species&gt;_compiled_final_reports.tsv</code>.</p>
 <p>The compiled export starts with Excel's <code>sep=TAB</code> directive so it opens in columns even when the system list separator is not a tab. Command-line or statistical parsers may need to skip that first line before reading the header.</p>
 </section>
