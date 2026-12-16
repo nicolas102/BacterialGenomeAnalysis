@@ -62,5 +62,20 @@
 <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/issues">Issues ↗</a>
 <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/blob/main/LICENSE">MIT License ↗</a>
 </div></footer>
+<script>
+  // Refresh even when the homepage is restored from the back/forward cache.
+  const guideLinks = document.querySelectorAll('a[href^="guide.html"]');
+  function refreshGuideLink(link) {
+    const url = new URL(link.href);
+    url.searchParams.set('v', Date.now().toString());
+    link.href = url.href;
+  }
+  window.addEventListener('pageshow', () => guideLinks.forEach(refreshGuideLink));
+  guideLinks.forEach(link => {
+    link.addEventListener('click', () => refreshGuideLink(link));
+    link.addEventListener('auxclick', () => refreshGuideLink(link));
+    link.addEventListener('contextmenu', () => refreshGuideLink(link));
+  });
+</script>
 </body>
 </html>

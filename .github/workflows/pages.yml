@@ -29,6 +29,8 @@ jobs:
         uses: actions/checkout@v6
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Version documentation links and assets in the published files
+        run: node .github/version-pages.cjs
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
