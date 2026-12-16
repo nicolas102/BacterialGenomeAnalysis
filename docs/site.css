@@ -107,6 +107,8 @@ th,td{padding:8px 4px;font-size:.85rem}
 .snippet button:focus-visible{outline:2px solid white;outline-offset:3px}
 .snippet code,.snippet span{background:none;padding:0;color:#ddf5ad;font-size:.92rem;font-weight:400}
 .dashboard-preview{margin:26px 0}
-.dashboard-preview.wrap{margin:44px auto 0}
+.report-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:44px auto 0}
+.report-gallery figure{margin:0}
+@media(max-width:760px){.report-gallery{grid-template-columns:1fr}}
 .dashboard-preview img{border-radius:14px;border:1px solid var(--line);height:auto;width:100%}
 .dashboard-preview figcaption{font-size:.92rem;color:#516169;margin-top:8px}

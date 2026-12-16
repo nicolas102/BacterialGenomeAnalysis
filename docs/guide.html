@@ -18,7 +18,7 @@
 </nav>
 </header>
 <main class="wrap manual">
-<aside><small>On this page</small><a href="#installation">Installation</a><a href="#configuration">Configuration</a><a href="#execution">Execution</a><a href="#examples">Usage examples</a><a href="#dashboard">Multi-sample dashboard</a><a href="#output">Output structure</a><a href="#removal">Environment removal</a><a href="#citation">How to cite BGA</a><a href="#references">References</a></aside>
+<aside><small>On this page</small><a href="#installation">Installation</a><a href="#configuration">Configuration</a><a href="#execution">Execution</a><a href="#examples">Usage examples</a><a href="#individual">Individual report</a><a href="#dashboard">Multi-sample dashboard</a><a href="#output">Output structure</a><a href="#removal">Environment removal</a><a href="#citation">How to cite BGA</a><a href="#references">References</a></aside>
 <div class="content">
 <small>Documentation / Linux</small>
 <h1>Project guide</h1>
@@ -228,6 +228,23 @@ SAMPLE_03	generic	NA	NA	NA	NA	assemblies/SAMPLE_03.fasta</code></pre>
 </div>
 <p>The two skip flags may also be used individually to omit the corresponding analysis module.</p>
 </section>
+<section id="individual"><h2>Individual HTML report</h2>
+<p>Open <code>&lt;sample&gt;_report.html</code> in a browser. Charts, navigation and table controls work offline. Switch between light and dark modes from the header. On a phone, select <strong>Menu</strong> to open the sidebar.</p>
+<figure class="dashboard-preview">
+<a href="individual-demo.png"><img src="individual-demo.png" loading="lazy" alt="Sample A overview showing three assembly metrics, two quality bars and a ring counting six completed modules and one skipped module"></a>
+<figcaption>Fictional sample · Select the image for a full-size view.</figcaption>
+</figure>
+<h3>Read the overview</h3>
+<p>The cards show genome size in megabases, contig count and N50 in base pairs. Completeness and contamination each have their own percentage bar. A dash means that a value is unavailable.</p>
+<p>The ring counts module outcomes for one sample. In the example, six modules completed and one was skipped. Completion describes execution and does not imply a positive or negative finding. Select a module card to open its details.</p>
+<h3>Review and export</h3>
+<ul>
+<li><strong>Table.</strong> Search within a section, select a column heading to sort, or choose Compact rows. The TSV button saves matching rows across all pages and only the visible columns.</li>
+<li><strong>Figures.</strong> Select SVG below a chart for a scalable graphic or PNG for a raster image.</li>
+<li><strong>PDF.</strong> Under Export, choose Overview only or Full report and select Save as PDF in the browser. The full report restores all rows and columns for printing, then returns to your filtered view.</li>
+</ul>
+<p>Methods &amp; versions lists the available report metadata. References contains the project bibliography. DOI links require internet access.</p>
+</section>
 <section id="dashboard"><h2>Multi-sample dashboard</h2>
 <p>Open <code>bga_multi_sample_dashboard.html</code> in a browser. The dashboard works offline and offers light and dark modes. On smaller screens, open <strong>Menu</strong> to switch views.</p>
 <figure class="dashboard-preview">
@@ -283,11 +300,11 @@ KPN_assembly	TSV/KPN_assembly_final_report.tsv	HTML/KPN_assembly_final_report.ht
 ├── resistome/
 ├── virulence/
 ├── &lt;sample&gt;_final_report.tsv
-└── &lt;sample&gt;_final_report.html</code></pre>
+└── &lt;sample&gt;_report.html</code></pre>
   <span role="status"></span>
 </div>
 <h3>Interactive HTML report</h3>
-<p>Open <code>&lt;sample&gt;_final_report.html</code> in a browser to review the results. The report includes side navigation, module-specific results, structured visualizations and light/dark modes.</p>
+<p>See the <a href="#individual">individual report guide</a> for navigation, charts and export options.</p>
 <h3>TSV summary</h3>
 <p>Use <code>&lt;sample&gt;_final_report.tsv</code> for spreadsheet-based review and downstream statistical analyses. Import using the tab character as the delimiter. For multiple samples, use the consolidated dashboard export described above.</p>
 </section>

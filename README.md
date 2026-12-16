@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
 
-[Project website][bga-site] · [Dashboard](#multi-sample-dashboard) · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
+[Project website][bga-site] · [Individual report](#individual-html-report) · [Dashboard](#multi-sample-dashboard) · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
 
 </div>
 
@@ -24,6 +24,20 @@ BGA is a modular Python project for bacterial genome analysis. It accepts sequen
 | Genome profiles | Taxonomy, functional annotation, resistance, virulence factors and plasmids |
 | Reports | Interactive HTML with light and dark themes, tab-separated summaries |
 | Platform | Linux, Ubuntu 20.04+ recommended. The project also documents SLURM environments. |
+
+## Individual HTML report
+
+Open `<sample>_report.html` in a browser. Each report is a standalone file with light and dark themes, a collapsible mobile menu and offline charts and tables.
+
+![Individual report for fictional Sample A with assembly metrics, quality indicators and module status](docs/individual-demo.png)
+
+*Illustrative data only.* **Overview** shows genome size, contig count and N50. Separate bars show completeness and contamination. The ring counts module outcomes, including skipped or unavailable modules. Select a module card to open its details.
+
+- **Tables:** Search, sort, adjust row spacing and choose columns. TSV downloads include matching rows across all pages and only the visible columns.
+- **Figures:** Save the quality and status graphics as SVG or PNG.
+- **PDF:** In **Export**, choose the overview or full report and select **Save as PDF** in the print dialog. The full report includes every row and column regardless of table filters.
+
+[Read the individual report guide](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#individual)
 
 ## Multi-sample dashboard
 
@@ -306,13 +320,9 @@ outdir/
 ├── resistome/
 ├── virulence/
 ├── <sample>_final_report.tsv
-└── <sample>_final_report.html
+└── <sample>_report.html
 ```
-The HTML report includes:
-Side navigation panel
-Module-specific results
-Structured visualization
-Light/Dark mode 🌗
+See the [individual HTML report](#individual-html-report) for navigation and export options.
 
 🧹 Environment Removal
 ```bash

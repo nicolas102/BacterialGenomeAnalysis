@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ sample }} · BGA individual report</title>
+<style>{{ css|safe }}</style>
+</head>
+<body>
+{% macro badge(key) -%}
+<span class="state {{ key }}" data-state="{{ key }}">{{ status_labels.get(key, status_labels["not_available"]) }}</span>
+{%- endmacro %}
+<aside id="rail" class="sidebar">
+  <div class="brand"><img alt="BGA" src="data:image/png;base64,{{ logo }}"><div>BGA<small>Genome Analysis</small></div></div>
+  <nav aria-label="Report sections">
+    <div class="navlabel">General</div>
+    <button class="navtab active" data-page="overview"><i aria-hidden="true">◫</i>Overview</button>
+    <button class="navtab" data-page="execution"><i aria-hidden="true">◉</i>Module status</button>
+    {% for section in sections if section != 'Sample Overview' %}
+    {% if loop.first %}<div class="navlabel">Genome</div>{% endif %}
+    {% if loop.index == 5 %}<div class="navlabel">Analysis</div>{% endif %}
+    <button class="navtab" data-page="detail-{{ loop.index }}">
+      <i aria-hidden="true">{{ ['▥','◈','◇','≡','◎','◌','▦'][loop.index0] }}</i>
+      {{ {'Assembly Metrics':'Assembly','Genome Quality (CheckM2)':'Quality','Taxonomic Assignment':'Taxonomy','Genome Annotation':'Annotation','Plasmid Analysis':'Plasmids','Resistome Analysis':'Resistome','Virulence Factors':'Virulence'}.get(section, section) }}
+    </button>
+    {% endfor %}
+    <div class="navlabel">Report</div>
+    <button class="navtab" data-page="export"><i aria-hidden="true">↓</i>Export</button>
+    <button class="navtab" data-page="methods"><i aria-hidden="true">¶</i>Methods &amp; versions</button>
+    <button class="navtab" data-page="references"><i aria-hidden="true">§</i>References</button>
+  </nav>
+  <div class="foot">BGA · {{ version }}<br>Offline report</div>
+</aside>
+<main class="main">
+  <header>
+    <button id="menu" aria-controls="rail" aria-expanded="false">☰ Menu</button>
+    <div class="identity"><small>Individual genome report</small><h1>{{ sample }}</h1></div>
+    <div class="actions"><button id="theme">Light mode</button><button class="primary" data-page="export">Export ↓</button></div>
+  </header>
+  <div class="meta"><span id="outcome"></span> Generated {{ date }}{% if version != 'version not recorded' %} · BGA {{ version }}{% endif %}</div>
+  <section class="section active" id="overview">
+    <div class="cards">
+      <article><small>Genome size</small><b id="size">—</b><span>Megabases</span></article>
+      <article><small>Contigs</small><b id="contigs">—</b><span>Sequence count</span></article>
+      <article><small>N50</small><b id="n50">—</b><span>Base pairs</span></article>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Genome quality</h3><p class="panel-sub">Reported percentages · independent scales</p>
+        <div id="qualityFigure"></div>
+      </div>
+      <div class="panel">
+        <h3>Execution status</h3><p class="panel-sub">Reported module outcomes</p>
+        <div id="statusFigure"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="line"><h3>Sample information</h3><button data-page="execution">Module status →</button></div>
+      <dl class="facts">
+        <div><dt>Input file</dt><dd>{{ input_file }}</dd></div>
+        <div><dt>Input type</dt><dd>{{ input_type }}</dd></div>
+        <div><dt>Species mode</dt><dd>{{ species }}</dd></div>
+      </dl>
+    </div>
+    <div class="panel split"><h3>Module status</h3><div id="summaryStates"></div></div>
+  </section>
+  <section class="section" id="execution">
+    <h2>Module status</h2>
+    <div class="panel">
+      <p>Completion describes execution. It does not indicate a positive or negative finding.</p>
+      <table class="display" id="states">
+        <thead><tr><th>Module</th><th>Status</th></tr></thead>
+        <tbody>{% for module, status in module_status_filtered.items() %}
+          <tr><td>{{ module }}</td><td>{{ badge(status) }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% for section, fields in sections.items() if section != 'Sample Overview' %}
+  <section class="section detail" id="detail-{{ loop.index }}">
+    <div class="line"><h2>{{ section }}</h2>{{ badge(module_status_filtered.get(section, "not_available")) }}</div>
+    <div class="panel">{% include "individual_table.html" %}</div>
+  </section>
+  {% endfor %}
+  <section class="section" id="export">
+    <h2>Export</h2>
+    <div class="panel">
+      <h3>Print or save as PDF</h3>
+      <p>Choose “Save as PDF” in the print dialog. The full report includes every row, even when a search or column filter is active.</p>
+      <div class="actions"><button id="printAll" class="primary">Full report</button><button id="printOverview">Overview only</button></div>
+    </div>
+    <div class="panel"><h3>Figures &amp; tables</h3>
+      <p>Save a figure from Overview as SVG or PNG. Use the TSV button above any table to save matching rows across all pages and the visible columns.</p>
+      <button data-page="overview">View figures →</button>
+    </div>
+  </section>
+  <section class="section" id="methods"><h2>Methods &amp; versions</h2>
+    <div class="panel">
+      <h3>Report provenance</h3>
+      <dl class="facts"><div><dt>Sample</dt><dd>{{ sample }}</dd></div><div><dt>Generated</dt><dd>{{ date }}</dd></div><div><dt>BGA</dt><dd>{{ version }}</dd></div></dl>
+      <p>Individual tool versions and run duration were not recorded in the source report.</p>
+      <h3>Reading this report</h3>
+      <p>Overview shows reported values. Genome size is displayed in megabases (1 Mb = 1,000,000 bp). See Assembly for the original values. A dash means a value is unavailable.</p>
+      <p>The status summary counts recorded modules. Skipped modules are shown separately. Unavailable information is not a negative result.</p>
+    </div>
+  </section>
+  <section class="section" id="references"><h2>References</h2><div class="panel">
+    <p>Project bibliography. Inclusion does not establish that a tool ran for this sample. DOI links require internet access.</p>
+    <ol>{% include "references.html" %}</ol>
+  </div></section>
+</main>
+<script>{{ javascript|safe }}</script>
+</body>
+</html>

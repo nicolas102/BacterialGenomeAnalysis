@@ -1,0 +1,67 @@
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+article:before{color:var(--accent)}
+article b{font-size:clamp(23px,2.5vw,36px);overflow-wrap:anywhere}
+article:nth-child(2):before{color:var(--blue)}
+article:nth-child(3):before{color:var(--ok)}
+#outcome{font-weight:650;padding:0 12px 0 0}
+.state{font-size:13px;font-weight:600;display:inline-block;border-radius:7px;background:var(--alt);padding:4px 9px;white-space:normal}
+.completed{color:var(--ok)}.warning{color:var(--warn)}.failed{color:var(--bad)}.skipped{color:var(--blue)}.not_available{color:var(--dim)}
+.facts{display:grid;gap:18px;grid-template-columns:1.5fr 1fr 1fr;margin:18px 0 0}
+dt{color:var(--dim);font-size:13px}
+dd{margin:4px 0;font-weight:600;overflow-wrap:anywhere}
+#summaryStates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px;margin-top:14px}
+#summaryStates button{text-align:left;display:grid;gap:6px;background:var(--alt);align-content:start}
+#summaryStates .state{padding:0;font-size:12px}
+.detail .line{margin-bottom:16px}
+.detail .line h2{margin:0!important}
+.grid-2 .panel{display:flex;flex-direction:column}
+.grid-2 .panel>div:last-child{margin-top:auto}
+.panel svg{width:100%;height:auto;display:block;max-height:200px}
+.scroll{max-height:65vh}
+table{table-layout:fixed;white-space:normal}
+td,th,td:first-child,th:first-child{min-width:0;overflow-wrap:anywhere;word-break:normal;text-align:left}
+td:first-child,th:first-child{width:35%}
+th button{text-align:left}
+td:only-child,th:only-child{width:100%}
+td{white-space:pre-wrap}
+td:first-child{font-weight:600}
+.quick-filters input{min-width:110px}
+.columns label{display:flex;gap:5px;align-items:center}
+.scroll:focus-visible{outline-offset:-2px}
+.pagebar{margin-bottom:0}
+@media(max-width:1050px){.grid-2{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+.grid-2{grid-template-columns:1fr}
+.facts{grid-template-columns:1fr 1fr;gap:10px}.facts>div:first-child{grid-column:1/-1}
+.cards{gap:7px}.cards article{padding:10px}.cards small{font-size:10px;letter-spacing:.025em}
+.cards article b{font-size:clamp(16px,5vw,26px);line-height:1.8}
+.cards article span{font-size:11px}
+.meta{display:grid;gap:3px}
+td,th{padding:9px 7px;font-size:13px}
+.state{font-size:12px;padding:3px 4px}
+.quick-filters input{flex-basis:100%}
+.pagebar{gap:6px}.pagebar button,.pagebar select{font-size:12px;padding:7px}
+.pagebar span{width:100%}
+#summaryStates{grid-template-columns:repeat(2,minmax(0,1fr))}
+#summaryStates button{padding:10px;font-size:13px;overflow-wrap:anywhere}
+}
+@media print{
+body,body.light{background:white;--bg:white;--panel:white;--alt:#eef3ef;--line:#ccd5cf;--ink:#213239;--dim:#44565b}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid-2{grid-template-columns:1fr 1fr}
+.facts{grid-template-columns:1.5fr 1fr 1fr}.facts>div:first-child{grid-column:auto}
+.grid-2 .panel,.cards article{padding:12px}
+.split,.quick-filters,.pagebar,.chart-tools,details{display:none!important}
+body.full .section:not(#export){display:block!important;animation:none}
+body.full #export{display:none!important}
+body.full #execution{break-before:page}
+body.full .section{margin-bottom:18px}
+.section .panel{break-inside:auto}.grid-2 .panel{break-inside:avoid}
+.section h2,.detail .line{break-after:avoid}
+.scroll{overflow:visible;max-height:none}
+th,td,th:first-child,td:first-child{position:static;font-size:10pt;white-space:normal;max-width:none}
+th button{display:inline!important;font-size:10pt}
+th button::after{content:none!important}
+tr{break-inside:avoid}thead{display:table-header-group}
+.state{font-size:10pt}
+}

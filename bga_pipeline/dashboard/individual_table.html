@@ -1,0 +1,45 @@
+{% if module_status_filtered.get(section) in ["failed", "not_available", "skipped"] %}
+  <p><em>{{ status_labels[module_status_filtered[section]] }} — no results available for this run.</em></p>
+{% elif section == "Virulence Factors" and not is_klebsiella %}
+  {% if virulence_by_category %}
+    <table class="display">
+      <thead>
+        <tr>
+          <th>Virulence category</th>
+          <th>Matches</th>
+          <th>Related genes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in virulence_by_category %}
+          <tr>
+            <td>{{ v.category }}</td>
+            <td>{{ v.count }}</td>
+            <td style="word-break: break-word;">{{ v.genes }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p><em>No virulence factors detected.</em></p>
+  {% endif %}
+
+{% elif fields %}
+  <table id="{{ section|replace(' ', '_') }}_table" class="display">
+    <thead><tr><th>Field</th><th>Value</th></tr></thead>
+    <tbody>
+      {% for f in fields %}
+        <tr><td>{{ f }}</td><td>{{ row[f] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+{% else %}
+  {% if section == "Genome Annotation" and module_status_filtered["Genome Annotation"] == "skipped" %}
+    <p><em>This analysis was skipped by the user (--skip_annotation).</em></p>
+  {% elif section == "Plasmid Analysis" and module_status_filtered["Plasmid Analysis"] == "skipped" %}
+    <p><em>This analysis was skipped by the user (--skip_plasmid).</em></p>
+  {% else %}
+    <p><em>{% if section == "Resistome Analysis" and module_status_filtered.get(section) == "completed" %}No resistance hits reported.{% else %}No data available for this section.{% endif %}</em></p>
+  {% endif %}
+{% endif %}

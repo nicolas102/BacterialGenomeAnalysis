@@ -19,7 +19,7 @@ def _percentage(value):
     return number if isfinite(number) else None
 
 
-def render_dashboard(*, batch_name, report_version=None, **context):
+def _render(template, scripts, styles, report_version, **context):
     """Inline trusted layout assets; escape all sample-supplied text."""
     if report_version is None:
         try:
@@ -27,15 +27,32 @@ def render_dashboard(*, batch_name, report_version=None, **context):
         except PackageNotFoundError:
             report_version = "version not recorded"
     env = Environment(loader=FileSystemLoader(ASSETS), autoescape=True)
-    return env.get_template("page.html").render(
-        batch_name=batch_name,
+
+    def bundle(names):
+        return "\n".join((ASSETS / name).read_text(encoding="utf-8") for name in names)
+
+    return env.get_template(template).render(
         version=report_version,
         logo=b64encode((ASSETS / "logo.png").read_bytes()).decode("ascii"),
-        css=(ASSETS / "dashboard.css").read_text(encoding="utf-8"),
-        javascript="\n".join(
-            (ASSETS / name).read_text(encoding="utf-8")
-            for name in ("dashboard.js", "charts.js")
-        ),
+        css=bundle(("dashboard.css", *styles)),
+        javascript=bundle(("figure_export.js", *scripts)),
+        **context,
+    )
+
+
+def render_individual(*, report_version=None, **context):
+    """Display the existing single-sample sections without external assets."""
+    return _render(
+        "individual.html", ("individual.js",), ("individual.css",),
+        report_version, **context,
+    )
+
+
+def render_dashboard(*, batch_name, report_version=None, **context):
+    """Render the multi-sample report."""
+    return _render(
+        "page.html", ("dashboard.js", "charts.js"), (), report_version,
+        batch_name=batch_name,
         quality_values=[
             _percentage(context.get(key))
             for key in ("avg_completeness", "avg_contamination")
