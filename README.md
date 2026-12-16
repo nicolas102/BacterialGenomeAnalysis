@@ -1,75 +1,40 @@
 <div align="center">
-  <img src="https://github.com/user-attachments/assets/65e7356b-d81b-40fa-b8a5-94cf5ae68603" height="250" width="250"><br/>
+  <img src="docs/logo.png" width="190" alt="BGA logo">
+
+# BGA · Bacterial Genome Analysis
+
+[![Pages](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/pages.yml/badge.svg)](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
+
+[Project website](https://nicolas102.github.io/BacterialGenomeAnalysis/) · [Documentation](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html) · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
+
 </div>
 
----
+BGA is a modular Python project for bacterial genome analysis. It accepts sequencing reads or assembled genomes and presents results in interactive HTML reports and structured TSV summaries.
 
-# 🧬 BGA – Bacterial Genome Analysis
+## Project overview
 
-**BGA (Bacterial Genome Analysis)** is an automated and modular pipeline for comprehensive bacterial genome analysis from raw sequencing reads (Illumina, Nanopore, PacBio) or assembled genomes.
+| Area | Scope |
+| --- | --- |
+| Input | Illumina, Nanopore, PacBio and assembled genomes |
+| Genome quality | Read quality control, assembly and genome quality assessment |
+| Genome profiles | Taxonomy, functional annotation, resistance, virulence factors and plasmids |
+| Reports | Interactive HTML with light and dark themes, tab-separated summaries |
+| Platform | Linux, Ubuntu 20.04+ recommended. The project also documents SLURM environments. |
 
-It integrates quality control, genome assembly, genome quality assessment, functional annotation, resistome profiling, virulence factor detection, plasmid analysis, and taxonomic assignment into a reproducible workflow compatible with HPC environments.
+## Repository map
 
----
+| Location | Contents |
+| --- | --- |
+| [bga_pipeline/](bga_pipeline/) | Python package and reporting modules |
+| [docs/](docs/) | Public website, guide, styles and logo |
+| [.github/workflows/](.github/workflows/) | GitHub Pages deployment |
+| [LICENSE](LICENSE) | MIT license |
 
-# ⚠️ System Compatibility
+## Quick installation
 
-> 🖥️ **BGA is currently supported only on Linux systems (Ubuntu recommended).**
->
-> ❌ Stable support for MacOS (especially ARM / Apple Silicon architecture) is not yet available.
->
-> The pipeline has been developed and validated on:
->
-> - Ubuntu 20.04+
-> - Conda/Mamba environments
-> - HPC clusters with SLURM
-
----
-
-# 🚀 Main Features
-
-- 🔍 Read quality control (Trimmomatic)
-- 🧩 Genome assembly  
-  - SPAdes (short reads)  
-  - Flye (long reads)  
-  - Hybrid assembly  
-- 📊 Genome quality assessment (CheckM2)
-- 🧬 Taxonomic assignment (FastANI)
-- 🧾 Functional annotation (Bakta)
-- 💊 Resistome analysis  
-  - Kleborate (Klebsiella)  
-  - AMRFinderPlus (Pseudomonas / generic)  
-- 🦠 Virulence factor detection (VFDB)
-- 🧬 Plasmid analysis (MOB-suite)
-- 📑 Final reports:
-  - `.tsv` structured summary
-  - `.html` interactive report (light/dark mode)
-
----
-
-# 🧱 Pipeline Architecture
-
-Modular structure:
-
-```bash
-bga/
-├── assembly/
-├── metrics/
-├── taxonomy/
-├── annotation/
-├── resistome/
-├── virulence/
-├── plasmid/
-└── html_report/
-```
-
-Each module runs conditionally depending on user-supplied parameters.
-
----
-
-# ⚡ Quick Installation
-
-## 1️⃣ Requeriments:
+### Requirements
 Requirements:
 Conda or Mambaforge installed
 
@@ -79,23 +44,23 @@ cd BacterialGenomeAnalysis
 python install.py
 ```
 
-# 🧩 Installation 
+## Installation
 
-## 1️⃣ Clone the repository
+### Clone the repository
 
 ```bash
 git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
 cd BacterialGenomeAnalysis
 ```
 
-## 2️⃣ Create main environment
+### Create main environment
 
 ```bash
 mamba env create -f environment.yml
 conda activate BGA
 ```
 
-## 3️⃣ Create main environment
+
 
 ```bash
 mamba/conda create -n bakta_env -c conda-forge -c bioconda bakta=1.12.0 pyhmmer=0.12.0
@@ -329,45 +294,43 @@ conda remove --name bakta_env --all
 conda remove --name mlst_env --all
 conda remove --name mob_suite_env --all
 ```
----
-📚 References
----
-Bakta – Genome annotation
-Schwengers O, Jelonek L, Dieckmann MA, Beyvers S, Blom J, Goesmann A. Bakta: rapid and standardized annotation of bacterial genomes via alignment-free sequence identification. Microb Genom. 2021;7(11):000685. https://doi.org/10.1099/mgen.0.000685
----
-SPAdes – Genome assembly (short reads) 
-Prjibelski A, Antipov D, Meleshko D, Lapidus A, Korobeynikov A. Using SPAdes De Novo Assembler. Curr Protoc Bioinformatics. 2020;70(1):e102. https://doi.org/10.1002/cpbi.102 
----
-Flye – Long-read assembly 
-Freire B, Ladra S, Parama JR. Memory-Efficient Assembly Using Flye. IEEE/ACM Trans Comput Biol Bioinform. 2022;19(6):3564–3577. https://doi.org/10.1109/TCBB.2021.3108843
----
-Trimmomatic – Read trimming
-Bolger AM, Lohse M, Usadel B. Trimmomatic: a flexible trimmer for Illumina sequence data. Bioinformatics. 2014;30(15):2114-2120. https://doi.org/10.1093/bioinformatics/btu170
----
-CheckM2 – Genome quality assessment
-Chklovski A, Parks DH, Woodcroft BJ, Tyson GW. CheckM2: a rapid, scalable and accurate tool for assessing microbial genome quality using machine learning. Nat Methods. 2023;20(8):1203-1212. https://doi.org/10.1038/s41592-023-01940-w
----
-FastANI – Taxonomic assignment
-Jain C, Rodriguez-R LM, Phillippy AM, Konstantinidis KT, Aluru S. High throughput ANI analysis of 90K prokaryotic genomes reveals clear species boundaries. Nat Commun. 2018;9:5114. https://doi.org/10.1038/s41467-018-07641-9
----
-Kleborate – Klebsiella genotyping and AMR detection
-Lam MMC, Wick RR, Watts SC, Cerdeira LT, Wyres KL, Holt KE. A genomic surveillance framework and genotyping tool for Klebsiella pneumoniae and its related species complex. Nat Commun. 2021;12:4188. https://doi.org/10.1038/s41467-021-24448-3
----
-AMRFinderPlus – Antimicrobial resistance detection
-Feldgarden M, Brover V, Gonzalez-Escalona N, Frye JG, Haendiges J, Haft DH, Hoffmann M, Pettengill JB, Prasad AB, Tillman GE, Tyson GH, Klimke W. AMRFinderPlus and the Reference Gene Catalog facilitate examination of the genomic links among antimicrobial resistance, stress response, and virulence. Sci Rep. 2021;11:12728. https://doi.org/10.1038/s41598-021-91456-0
----
-MOB-suite – Plasmid reconstruction and typing
-Robertson J, Nash JHE. MOB-suite: software tools for clustering, reconstruction and typing of plasmids from draft assemblies. Microb Genom. 2018;4(8):e000206. https://doi.org/10.1099/mgen.0.000206
----
-VFDB – Virulence factor database
-Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification scheme for bacterial virulence factors. Nucleic Acids Res. 2022;50(D1):D912-D917. https://doi.org/10.1093/nar/gkab1107
----
 
-👨‍💻 Author
-Developed by Nicolás Forero P.
-BGA Pipeline · 2025
-Modular and reproducible bacterial genomics analysis framework.
+## References
 
-## License
+**Bakta – Genome annotation**<br>
+Schwengers O, Jelonek L, Dieckmann MA, Beyvers S, Blom J, Goesmann A. Bakta: rapid and standardized annotation of bacterial genomes via alignment-free sequence identification. Microb Genom. 2021;7(11):000685. [DOI](https://doi.org/10.1099/mgen.0.000685)
 
-BGA is distributed under the MIT License. See the LICENSE file for details.
+**SPAdes – Genome assembly (short reads)**<br>
+Prjibelski A, Antipov D, Meleshko D, Lapidus A, Korobeynikov A. Using SPAdes De Novo Assembler. Curr Protoc Bioinformatics. 2020;70(1):e102. [DOI](https://doi.org/10.1002/cpbi.102)
+
+**Flye – Long-read assembly**<br>
+Freire B, Ladra S, Parama JR. Memory-Efficient Assembly Using Flye. IEEE/ACM Trans Comput Biol Bioinform. 2022;19(6):3564–3577. [DOI](https://doi.org/10.1109/TCBB.2021.3108843)
+
+**Trimmomatic – Read trimming**<br>
+Bolger AM, Lohse M, Usadel B. Trimmomatic: a flexible trimmer for Illumina sequence data. Bioinformatics. 2014;30(15):2114-2120. [DOI](https://doi.org/10.1093/bioinformatics/btu170)
+
+**CheckM2 – Genome quality assessment**<br>
+Chklovski A, Parks DH, Woodcroft BJ, Tyson GW. CheckM2: a rapid, scalable and accurate tool for assessing microbial genome quality using machine learning. Nat Methods. 2023;20(8):1203-1212. [DOI](https://doi.org/10.1038/s41592-023-01940-w)
+
+**FastANI – Taxonomic assignment**<br>
+Jain C, Rodriguez-R LM, Phillippy AM, Konstantinidis KT, Aluru S. High throughput ANI analysis of 90K prokaryotic genomes reveals clear species boundaries. Nat Commun. 2018;9:5114. [DOI](https://doi.org/10.1038/s41467-018-07641-9)
+
+**Kleborate – Klebsiella genotyping and AMR detection**<br>
+Lam MMC, Wick RR, Watts SC, Cerdeira LT, Wyres KL, Holt KE. A genomic surveillance framework and genotyping tool for Klebsiella pneumoniae and its related species complex. Nat Commun. 2021;12:4188. [DOI](https://doi.org/10.1038/s41467-021-24448-3)
+
+**AMRFinderPlus – Antimicrobial resistance detection**<br>
+Feldgarden M, Brover V, Gonzalez-Escalona N, Frye JG, Haendiges J, Haft DH, Hoffmann M, Pettengill JB, Prasad AB, Tillman GE, Tyson GH, Klimke W. AMRFinderPlus and the Reference Gene Catalog facilitate examination of the genomic links among antimicrobial resistance, stress response, and virulence. Sci Rep. 2021;11:12728. [DOI](https://doi.org/10.1038/s41598-021-91456-0)
+
+**MOB-suite – Plasmid reconstruction and typing**<br>
+Robertson J, Nash JHE. MOB-suite: software tools for clustering, reconstruction and typing of plasmids from draft assemblies. Microb Genom. 2018;4(8):e000206. [DOI](https://doi.org/10.1099/mgen.0.000206)
+
+**VFDB – Virulence factor database**<br>
+Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification scheme for bacterial virulence factors. Nucleic Acids Res. 2022;50(D1):D912-D917. [DOI](https://doi.org/10.1093/nar/gkab1107)
+
+## Contributing
+
+[Open an issue](https://github.com/nicolas102/BacterialGenomeAnalysis/issues) with the affected page or file, expected behavior and a minimal example. Omit private data, credentials and identifiable sample information.
+
+## Author and license
+
+Developed by Nicolás Forero Pineda. Distributed under the [MIT License](LICENSE).

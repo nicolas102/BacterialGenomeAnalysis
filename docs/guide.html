@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation · BGA</title>
+<meta name="description" content="Explore BGA, an open-source bacterial genomics project. Discover supported data types, analysis modules, reports and platform compatibility.">
+<meta name="theme-color" content="#333f45">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+<nav class="wrap" aria-label="Main">
+<a class="brand" href="./" aria-label="BGA home"><span></span>BGA</a>
+<a href="./#overview">Overview</a><a aria-current="page" href="guide.html">Documentation</a><a href="./#platforms">Compatibility</a>
+<a class="git" href="https://github.com/nicolas102/BacterialGenomeAnalysis">GitHub ↗</a>
+</nav>
+</header>
+<main class="wrap manual">
+<aside><small>On this page</small><a href="#installation">Installation</a><a href="#execution">Execution</a><a href="#examples">Usage examples</a><a href="#citation">How to cite BGA</a><a href="#references">References</a></aside>
+<div class="content">
+<small>Documentation / Linux</small>
+<h1>Project guide</h1>
+<p>Find the supported environment, compare report formats and credit the software behind your results.</p>
+<section id="installation"><h2>Installation</h2>
+<h3>Supported environment</h3>
+<p>BGA targets Linux. The project documents Ubuntu 20.04 and later, with Conda or Mamba for managing software environments. The website itself requires only a browser.</p>
+<p>Check the <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">release history</a> when recording a software version. Changes on the main branch can appear before a release.</p></section>
+<section id="execution"><h2>Execution</h2>
+<p>BGA is a command-line project for Linux workstations and SLURM clusters. This site hosts documentation only. It does not accept uploads or run analyses.</p>
+<p>For an existing analysis, record the software revision, date and report identifier together. These details help distinguish reports created at different times.</p></section>
+<section id="examples"><h2>Usage examples</h2>
+<p>These fictional records illustrate how to review exported files. The headings are illustrative and do not specify a BGA output schema.</p>
+<h3>Read a single report</h3>
+<p>Open an exported HTML report in a browser. For a review meeting about Demo A, match the report identifier with your notes before sharing a screenshot.</p>
+<div class="sample"><small>Example · HTML</small><h3>Demo A</h3><p>Report R-001 · 12 June 2026</p></div>
+<h3>Compare two exports</h3>
+<p>Open a TSV summary in a spreadsheet and select the tab character as the separator. In this example, sorting by date places R-002 first when the newest entry is shown at the top.</p>
+<table><caption>Illustrative report index</caption><thead><tr><th>Report</th><th>Label</th><th>Date</th></tr></thead><tbody><tr><td>R-001</td><td>Demo A</td><td>2026-06-12</td></tr><tr><td>R-002</td><td>Demo B</td><td>2026-06-14</td></tr></tbody></table></section>
+<section id="citation"><h2>How to cite BGA</h2>
+<p>Replace the bracketed fields with the year and revision you used. Include the relevant publications below separately.</p>
+<blockquote>Forero Pineda, N. ([year]). <i>BGA: Bacterial Genome Analysis</i> [Computer software, version or commit]. <a href="https://github.com/nicolas102/BacterialGenomeAnalysis">GitHub repository</a>.</blockquote></section>
+<section id="references"><h2>References</h2>
+<label for="filter" hidden>Filter by tool, author or title</label><input id="filter" type="search" hidden><p role="status"></p>
+<ol><li><strong>Bakta – Genome annotation</strong><p>Schwengers O, Jelonek L, Dieckmann MA, Beyvers S, Blom J, Goesmann A. Bakta: rapid and standardized annotation of bacterial genomes via alignment-free sequence identification. Microb Genom. 2021;7(11):000685.</p><a href="https://doi.org/10.1099/mgen.0.000685">doi:10.1099/mgen.0.000685 ↗</a></li>
+<li><strong>SPAdes – Genome assembly (short reads)</strong><p>Prjibelski A, Antipov D, Meleshko D, Lapidus A, Korobeynikov A. Using SPAdes De Novo Assembler. Curr Protoc Bioinformatics. 2020;70(1):e102.</p><a href="https://doi.org/10.1002/cpbi.102">doi:10.1002/cpbi.102 ↗</a></li>
+<li><strong>Flye – Long-read assembly</strong><p>Freire B, Ladra S, Parama JR. Memory-Efficient Assembly Using Flye. IEEE/ACM Trans Comput Biol Bioinform. 2022;19(6):3564–3577.</p><a href="https://doi.org/10.1109/TCBB.2021.3108843">doi:10.1109/TCBB.2021.3108843 ↗</a></li>
+<li><strong>Trimmomatic – Read trimming</strong><p>Bolger AM, Lohse M, Usadel B. Trimmomatic: a flexible trimmer for Illumina sequence data. Bioinformatics. 2014;30(15):2114-2120.</p><a href="https://doi.org/10.1093/bioinformatics/btu170">doi:10.1093/bioinformatics/btu170 ↗</a></li>
+<li><strong>CheckM2 – Genome quality assessment</strong><p>Chklovski A, Parks DH, Woodcroft BJ, Tyson GW. CheckM2: a rapid, scalable and accurate tool for assessing microbial genome quality using machine learning. Nat Methods. 2023;20(8):1203-1212.</p><a href="https://doi.org/10.1038/s41592-023-01940-w">doi:10.1038/s41592-023-01940-w ↗</a></li>
+<li><strong>FastANI – Taxonomic assignment</strong><p>Jain C, Rodriguez-R LM, Phillippy AM, Konstantinidis KT, Aluru S. High throughput ANI analysis of 90K prokaryotic genomes reveals clear species boundaries. Nat Commun. 2018;9:5114.</p><a href="https://doi.org/10.1038/s41467-018-07641-9">doi:10.1038/s41467-018-07641-9 ↗</a></li>
+<li><strong>Kleborate – Klebsiella genotyping and AMR detection</strong><p>Lam MMC, Wick RR, Watts SC, Cerdeira LT, Wyres KL, Holt KE. A genomic surveillance framework and genotyping tool for Klebsiella pneumoniae and its related species complex. Nat Commun. 2021;12:4188.</p><a href="https://doi.org/10.1038/s41467-021-24448-3">doi:10.1038/s41467-021-24448-3 ↗</a></li>
+<li><strong>AMRFinderPlus – Antimicrobial resistance detection</strong><p>Feldgarden M, Brover V, Gonzalez-Escalona N, Frye JG, Haendiges J, Haft DH, Hoffmann M, Pettengill JB, Prasad AB, Tillman GE, Tyson GH, Klimke W. AMRFinderPlus and the Reference Gene Catalog facilitate examination of the genomic links among antimicrobial resistance, stress response, and virulence. Sci Rep. 2021;11:12728.</p><a href="https://doi.org/10.1038/s41598-021-91456-0">doi:10.1038/s41598-021-91456-0 ↗</a></li>
+<li><strong>MOB-suite – Plasmid reconstruction and typing</strong><p>Robertson J, Nash JHE. MOB-suite: software tools for clustering, reconstruction and typing of plasmids from draft assemblies. Microb Genom. 2018;4(8):e000206.</p><a href="https://doi.org/10.1099/mgen.0.000206">doi:10.1099/mgen.0.000206 ↗</a></li>
+<li><strong>VFDB – Virulence factor database</strong><p>Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification scheme for bacterial virulence factors. Nucleic Acids Res. 2022;50(D1):D912-D917.</p><a href="https://doi.org/10.1093/nar/gkab1107">doi:10.1093/nar/gkab1107 ↗</a></li></ol>
+<a href="#">Back to top ↑</a></section>
+</div></main>
+<script src="references.js"></script>
+<footer><div class="wrap"><div><strong>BGA · Bacterial Genome Analysis</strong><br>Developed by Nicolás Forero Pineda</div>
+<a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">Releases ↗</a>
+<a href="https://github.com/nicolas102/BacterialGenomeAnalysis/issues">Issues ↗</a>
+<a href="https://github.com/nicolas102/BacterialGenomeAnalysis/blob/main/LICENSE">MIT License ↗</a>
+</div></footer>
+</body>
+</html>
