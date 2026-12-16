@@ -125,6 +125,8 @@ def run_virulence(args):
 
         print(f"[Virulence] Annotated virulence output generated: {annotated_out}")
     else:
+        with open(annotated_out, "w") as out:
+            out.write("Contig\tVFG_ID\tVFID\tVF_Name\tVFCID\tVfcategory\tRelated_gene\tPercent_identity\tCoverage\n")
         print("[Virulence] No significant virulence factors were detected.")
 
     return annotated_out

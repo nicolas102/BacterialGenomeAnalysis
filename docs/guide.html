@@ -54,11 +54,13 @@ conda activate BGA</code></pre>
   <div><strong>Install isolated tool environments</strong><button type="button" aria-label="Copy code for Install isolated tool environments" hidden>Copy</button></div>
   <pre><code class="language-bash">mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.12.0 pyhmmer=0.12.0
 mamba create -n mlst_env -c conda-forge -c bioconda mlst
-mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9</code></pre>
+mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
+mamba create -n checkm2_env -c conda-forge -c bioconda --strict-channel-priority checkm2=1.1.0
+mamba create -n kleborate_env -c conda-forge -c bioconda --strict-channel-priority kleborate=3.1.3</code></pre>
   <span role="status"></span>
 </div>
 <h3>Install the reference databases</h3>
-<p>Before the first analysis, activate the main BGA environment and install the reference databases. BGA downloads VFDB, the Bakta database and the FastANI reference database. The default database directory is <code>data/db/</code>. Downloads are cached locally to avoid repeated transfers.</p>
+<p>Before the first analysis, activate the main BGA environment and install the reference databases. BGA downloads VFDB, the Bakta database, the FastANI reference database and the CheckM2 reference database. The default database directory is <code>data/db/</code>. Downloads are cached locally to avoid repeated transfers.</p>
 <div class="snippet" id="command-05">
   <div><strong>Install databases</strong><button type="button" aria-label="Copy code for Install databases" hidden>Copy</button></div>
   <pre><code class="language-bash">conda activate BGA
@@ -83,6 +85,8 @@ bga --install_db</code></pre>
   spades_memory_gb: 64
 
 environments:
+  checkm2: "checkm2_env"
+  kleborate: "kleborate_env"
   bakta: "bakta_env"
   mlst: "mlst_env"
   mob_suite: "mob_suite_env"
@@ -279,7 +283,9 @@ KPN_assembly	TSV/KPN_assembly_final_report.tsv	HTML/KPN_assembly_final_report.ht
 conda remove --name BGA --all
 conda remove --name bakta_env --all
 conda remove --name mlst_env --all
-conda remove --name mob_suite_env --all</code></pre>
+conda remove --name mob_suite_env --all
+conda remove --name checkm2_env --all
+conda remove --name kleborate_env --all</code></pre>
   <span role="status"></span>
 </div>
 </section>

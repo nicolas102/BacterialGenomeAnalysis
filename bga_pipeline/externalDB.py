@@ -188,17 +188,17 @@ class ExternalDB:
 
         try:
             subprocess.run([
+                "conda", "run", "-n", cfg_get(self.config, "environments", "checkm2", default="checkm2_env"),
                 "checkm2", "database", "--download",
                 "--path", self.checkm2_dir
             ], check=True)
 
-            os.environ["CHECKM2DB"] = self.checkm2_dir
             print(f"[DB] CheckM2 database installed at {self.checkm2_dir}")
-            print("[DB] CHECKM2DB set for this session.")
+            print("[DB] BGA will locate the DIAMOND database in this directory.")
 
         except subprocess.CalledProcessError:
             print("[DB] WARNING: CheckM2 DB could not be downloaded (Zenodo issue).")
-            print("[DB] You can retry later with: checkm2 database --download --path <dir>")
+            print("[DB] You can retry later with: conda run -n checkm2_env checkm2 database --download --path <dir>")
 
     def install_all(self, files):
         """Install all required external databases."""

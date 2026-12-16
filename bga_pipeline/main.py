@@ -20,6 +20,7 @@ from .report import generate_report
 from .resistome import run_resistome
 from .taxonomy import Taxonomy
 from .virulence import run_virulence
+from .status import announce, status_label
 
 
 SAMPLE_COLUMNS = ("sample", "species", "r1", "r2", "ont", "pacbio", "assembly")
@@ -234,54 +235,74 @@ def run_sample(args):
     else:
         raise ValueError("provide paired Illumina reads, ONT, PacBio, hybrid reads, or an assembly")
 
-    Metrics(args, assembly_fasta).run(log_file_path)
-    Taxonomy().run_fastani(args, log_file_path)
-    if not args.skip_annotation:
-        run_annotation(args)
+    statuses = {"Assembly Metrics": "completed"}
+
+    def finish(module, state, detail=""):
+        statuses[module] = state
+        announce(module, state, detail)
+
+    announce("Assembly Metrics", "completed", assembly_fasta)
+
+    def attempt(module, fn, classify):
+        try:
+            result = fn()
+            finish(module, classify(result))
+            return result
+        except Exception as exc:
+            with open(log_file_path, "a") as log:
+                log.write(f"\n[{module} ERROR] {exc}\n")
+            finish(module, "failed", f"{exc}; see {log_file_path}")
+            return None
+
+    attempt("Genome Quality (CheckM2)", lambda: Metrics(args, assembly_fasta).run(log_file_path),
+            lambda result: "completed" if result else "failed")
+    def taxonomy_state(result):
+        if not result or not result[1]:
+            return "failed"
+        with open(result[1]) as f:
+            row = next(csv.DictReader(f, delimiter="\t"), {})
+        if not row.get("Best_Hit") or row["Best_Hit"] in ("NA", "None"):
+            return "warning"
+        if args.species != "klebsiella" and not result[2]:
+            return "warning"
+        return "completed"
+    attempt("Taxonomic Assignment", lambda: Taxonomy().run_fastani(args, log_file_path), taxonomy_state)
+
+    if args.skip_annotation:
+        finish("Genome Annotation", "skipped", "--skip_annotation")
     else:
-        print("[Annotation] Module skipped by user (--skip_annotation)")
-    run_resistome(args)
-    run_virulence(args)
+        attempt("Genome Annotation", lambda: run_annotation(args),
+                lambda r: "completed" if r and Path(r, f"{args.sample}.txt").is_file() else "failed")
 
-    plasmid_results = None
-    if not args.skip_plasmid:
-        plasmid_results = run_plasmid_analysis(args, assembly_fasta, log_file_path)
-    else:
-        print("[Plasmid] Analysis skipped by user (--skip_plasmid)")
-    generate_reports(args, plasmid_results)
-
-
-def generate_reports(args, plasmid_results):
-    """Generate the existing TSV/HTML reports and their module-status summary."""
-    print("[INFO] Generating summary reports (TSV and HTML)...")
-    outdir, sample = args.outdir, args.sample
-    module_status = {}
-    assembly_dir = os.path.join(outdir, "assembly")
-    module_status["Assembly"] = "ok" if os.path.exists(os.path.join(assembly_dir, f"{sample}.fasta")) else "failed" if os.path.exists(assembly_dir) else "skipped"
-    checkm_path = os.path.join(outdir, "metrics", "checkm2_output", "quality_report.tsv")
-    module_status["Genome Quality (CheckM2)"] = "ok" if os.path.exists(checkm_path) else "failed" if os.path.exists(os.path.join(outdir, "metrics")) else "skipped"
-    fastani = os.path.join(outdir, "taxonomy", "fastani_summary.tsv")
-    module_status["Taxonomic Assignment"] = "ok" if os.path.exists(fastani) else "failed" if os.path.exists(os.path.join(outdir, "taxonomy")) else "skipped"
-    bakta_dir = os.path.join(outdir, "annotation")
-    module_status["Genome Annotation"] = "ok" if (os.path.exists(os.path.join(bakta_dir, f"{sample}.gbff")) or os.path.exists(os.path.join(bakta_dir, "bakta_results.tsv"))) else "failed" if os.path.exists(bakta_dir) else "skipped"
-    resistome = os.path.join(outdir, "resistome", "resistome_summary.tsv")
-    module_status["Resistome Analysis"] = "ok" if os.path.exists(resistome) else "failed" if os.path.exists(os.path.join(outdir, "resistome")) else "skipped"
-    virulence_dir = os.path.join(outdir, "virulence")
-    virulence_files = (os.path.join(virulence_dir, f"{sample}_virulence_annotated.tsv"), os.path.join(virulence_dir, f"{sample}_virulence_blast.tsv"))
-    module_status["Virulence Factors"] = "not_applicable" if args.species == "klebsiella" else "ok" if any(os.path.exists(path) for path in virulence_files) else "failed" if os.path.exists(virulence_dir) else "skipped"
-    plasmid_dir = os.path.join(outdir, "plasmids")
-    module_status["Plasmid Analysis"] = "skipped" if args.skip_plasmid else "ok" if plasmid_results else "failed" if os.path.exists(plasmid_dir) else "skipped"
-    module_status["Sample Overview"] = "ok"
-
-    try:
-        generate_report(args)
-        tsv_report_path = os.path.join(outdir, f"{sample}_final_report.tsv")
-        if os.path.isfile(tsv_report_path):
-            generate_html_reports(args, tsv_report_path, module_status)
+    attempt("Resistome Analysis", lambda: run_resistome(args),
+            lambda r: "completed" if r and r[0] else "failed")
+    if args.species == "klebsiella":
+        if statuses["Resistome Analysis"] == "completed":
+            finish("Virulence Factors", "completed", "Included in Kleborate")
         else:
-            print(f"[Report WARNING] TSV report not found: {tsv_report_path}")
+            finish("Virulence Factors", "not_available", "Kleborate did not provide results")
+    else:
+        attempt("Virulence Factors", lambda: run_virulence(args),
+                lambda r: "completed" if r and Path(r).is_file() else "failed")
+
+    if args.skip_plasmid:
+        finish("Plasmid Analysis", "skipped", "--skip_plasmid")
+    else:
+        attempt("Plasmid Analysis", lambda: run_plasmid_analysis(args, assembly_fasta, log_file_path),
+                lambda r: "completed" if r is not None else "failed")
+
+    args.module_status = statuses
+    print("[INFO] Generating summary reports (TSV and HTML)...")
+    try:
+        tsv_report_path = generate_report(args)
+        generate_html_reports(args, tsv_report_path, statuses)
     except Exception as error:
-        print(f"[Report WARNING] Could not generate report: {error}")
+        announce("Report", "failed", str(error))
+        raise
+    overall = "warning" if any(v in ("failed", "warning", "not_available") for v in statuses.values()) else "completed"
+    announce("Report", overall, "TSV and HTML generated; see module statuses")
+    return overall
+
 
 
 def run_batch_sample(base_args, record, parent_outdir):
@@ -292,12 +313,12 @@ def run_batch_sample(base_args, record, parent_outdir):
     sample_args.outdir = str(parent_outdir / record["sample"])
     print(f"[INFO] Starting sample '{sample_args.sample}' in {sample_args.outdir}")
     try:
-        run_sample(sample_args)
+        overall = run_sample(sample_args)
         return {
             "sample": sample_args.sample,
             "outdir": sample_args.outdir,
-            "status": "completed",
-            "error": "",
+            "status": overall,
+            "error": "; ".join(f"{k}: {status_label(v)}" for k,v in sample_args.module_status.items() if v in ("failed", "warning", "not_available")),
             "input_type": get_input_type(sample_args),
         }
     except Exception as error:
@@ -419,7 +440,8 @@ def main():
     if failures:
         details = "; ".join(f"{result['sample']}: {result['error']}" for result in failures)
         parser.exit(1, f"[ERROR] {len(failures)} of {len(records)} samples failed: {details}\n")
-    print(f"[INFO] Completed {len(records)} samples successfully.")
+    warnings = sum(result["status"] == "warning" for result in batch_results)
+    announce("Batch", "warning" if warnings else "completed", f"{len(records)} samples processed; {warnings} with warnings.")
 
 
 if __name__ == "__main__":

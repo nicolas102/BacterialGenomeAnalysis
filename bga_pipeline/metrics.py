@@ -1,56 +1,58 @@
-import os
+import csv
+import math
+import shutil
 import subprocess
-from .config import get_resource
+import tempfile
+from pathlib import Path
+from .config import get_database_path, get_env, get_resource
 
 class Metrics:
     def __init__(self, args, assembly_fasta):
         self.args = args
-        self.assembly_fasta = assembly_fasta
-        self.metrics_dir = os.path.join(args.outdir, "metrics")
-        self.checkm2_out = os.path.join(self.metrics_dir, "checkm2_output")
+        self.assembly_fasta = Path(assembly_fasta).resolve()
+        self.metrics_dir = Path(args.outdir) / "metrics"
+        self.checkm2_out = self.metrics_dir / "checkm2_output"
 
     def run(self, log_file_path):
-        os.makedirs(self.metrics_dir, exist_ok=True)
-        os.makedirs(self.checkm2_out, exist_ok=True)
-        checkm2_threads = str(get_resource(self.args, "checkm2_threads", default=8))
-
-        # Create a temporary directory with a symlink to the assembly.
-        checkm2_input_dir = os.path.join(self.metrics_dir, "checkm2_input")
-        os.makedirs(checkm2_input_dir, exist_ok=True)
-        symlink_path = os.path.join(checkm2_input_dir, f"{self.args.sample}.fasta")
-        if not os.path.exists(symlink_path):
-            os.symlink(os.path.abspath(self.assembly_fasta), symlink_path)
-
+        self.metrics_dir.mkdir(parents=True, exist_ok=True)
+        # A fresh output directory prevents results from earlier runs
+        # from masquerading as successful results for this invocation.
+        quality_report = self.checkm2_out / "quality_report.tsv"
+        quality_report.unlink(missing_ok=True)
         print(f"[Metrics] Running CheckM2 for {self.args.sample}...")
-
         try:
-            with open(log_file_path, "a") as log_file:
-                subprocess.run([
-                    "checkm2", "predict",
-                    "--threads", checkm2_threads,
-                    "--input", checkm2_input_dir,
-                    "--output-directory", self.checkm2_out,
-                    "--lowmem", "-x", "fasta"  # Useful in low-memory environments.
-                ], check=True, stdout=log_file, stderr=log_file)
-
-            # Main output file.
-            quality_report = os.path.join(self.checkm2_out, "quality_report.tsv")
-            if not os.path.exists(quality_report):
-                raise FileNotFoundError(f"CheckM2 output file not found: {quality_report}")
-
-            print(f"[Metrics] CheckM2 quality report saved as: {quality_report}")
-            return quality_report
-
-        except subprocess.CalledProcessError as e:
-            # Error while running the command (CheckM2 failed).
-            with open(log_file_path, "a") as log_file:
-                log_file.write(f"\n[Metrics ERROR] CheckM2 failed for {self.args.sample}: {str(e)}\n")
-            print(f"[Metrics WARNING] CheckM2 failed for {self.args.sample}. Continuing pipeline...")
-            return None
-
-        except Exception as e:
-            # Any other unexpected error (for example, OSError or FileNotFoundError).
-            with open(log_file_path, "a") as log_file:
-                log_file.write(f"\n[Metrics ERROR] Unexpected error: {str(e)}\n")
-            print(f"[Metrics WARNING] Unexpected error in metrics module: {e}. Continuing pipeline...")
+            with tempfile.TemporaryDirectory(prefix="checkm2_", dir=self.metrics_dir) as tmp:
+                tmp_out = Path(tmp) / "output"
+                cmd = [
+                    "conda", "run", "-n", get_env(self.args, "checkm2"), "checkm2",
+                    "predict", "--threads", str(get_resource(self.args, "checkm2_threads", 8)),
+                    "--input", str(self.assembly_fasta), "--output-directory", str(tmp_out),
+                    "--lowmem", "-x", "fasta",
+                ]
+                files = sorted(get_database_path(self.args, "checkm2_db").rglob("*.dmnd"))
+                if len(files) == 1:
+                    cmd.extend(["--database_path", str(files[0].resolve())])
+                elif len(files) > 1:
+                    raise ValueError("Multiple CheckM2 DIAMOND databases found; retain only the one compatible with CheckM2 1.1.0 in data/db/checkm2_db")
+                with open(log_file_path, "a") as log:
+                    log.write(f"\n[Metrics] Running: {cmd!r}\n")
+                    log.flush()
+                    subprocess.run(cmd, check=True, stdout=log, stderr=log)
+                report = tmp_out / "quality_report.tsv"
+                with report.open() as f:
+                    rows = list(csv.DictReader(f, delimiter="\t"))
+                def valid(row):
+                    try:
+                        return ((row.get("Name") or row.get("Bin Id")) in (self.args.sample, self.assembly_fasta.name)
+                                and all(math.isfinite(float(row[key])) for key in ("Completeness", "Contamination")))
+                    except (KeyError, TypeError, ValueError):
+                        return False
+                if not any(valid(r) for r in rows):
+                    raise ValueError("CheckM2 report lacks usable quality metrics for this sample")
+                shutil.copytree(tmp_out, self.checkm2_out, dirs_exist_ok=True)
+            return str(quality_report)
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            with open(log_file_path, "a") as log:
+                log.write(f"\n[Metrics ERROR] {exc}\n")
+            print(f"[Metrics] See {log_file_path} for CheckM2 diagnostics.")
             return None

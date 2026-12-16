@@ -54,6 +54,10 @@ def main():
         "mob_suite=3.1.9"
     )
 
+    # Isolate dependencies for CheckM2 and Kleborate.
+    for env, package in (("checkm2_env", "checkm2=1.1.0"), ("kleborate_env", "kleborate=3.1.3")):
+        run(f"{manager} create -y -n {env} -c conda-forge -c bioconda --strict-channel-priority {package}")
+
     # 6. Final user-facing message.
     print("\n✅ Installation completed successfully\n")
     print("👉 To get started:")

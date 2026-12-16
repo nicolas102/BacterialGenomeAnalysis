@@ -65,9 +65,11 @@ conda activate BGA
 
 
 ```bash
-mamba/conda create -n bakta_env -c conda-forge -c bioconda bakta=1.12.0 pyhmmer=0.12.0
-mamba/conda create -n mlst_env -c conda-forge -c bioconda mlst
-mamba/conda create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
+mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.12.0 pyhmmer=0.12.0
+mamba create -n mlst_env -c conda-forge -c bioconda mlst
+mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9
+mamba create -n checkm2_env -c conda-forge -c bioconda --strict-channel-priority checkm2=1.1.0
+mamba create -n kleborate_env -c conda-forge -c bioconda --strict-channel-priority kleborate=3.1.3
 ```
 
 🗂️ Database Installation
@@ -81,6 +83,7 @@ This will automatically download:
 VFDB
 Bakta database
 FastANI reference database
+CheckM2 reference database (v1.1.0 compatible)
 Databases are stored in:
 
 ```bash
@@ -109,6 +112,8 @@ resources:
   spades_memory_gb: 64
 
 environments:
+  checkm2: "checkm2_env"
+  kleborate: "kleborate_env"
   bakta: "bakta_env"
   mlst: "mlst_env"
   mob_suite: "mob_suite_env"
@@ -119,6 +124,8 @@ databases:
 assembly:
   min_contig_length: 1000
 ```
+
+For existing installations, create checkm2_env and kleborate_env using the commands above and reinstall BGA in editable mode with `python -m pip install -e . --no-deps`. The main environment no longer needs to supply either executable. BGA locates the downloaded CheckM2 DIAMOND database under `data/db/checkm2_db`; use a fresh analysis output directory when validating the update.
 
 Multiple Conda environments are intentional: several bioinformatics tools have incompatible dependency constraints, so BGA keeps those tools isolated while making the environment names configurable.
 
@@ -295,7 +302,21 @@ conda remove --name BGA --all
 conda remove --name bakta_env --all
 conda remove --name mlst_env --all
 conda remove --name mob_suite_env --all
+conda remove --name checkm2_env --all
+conda remove --name kleborate_env --all
 ```
+
+### Module execution status
+
+| Status | Meaning |
+| --- | --- |
+| 🟢 Completed | Module executed successfully (including valid zero-hit results). |
+| 🔴 Failed | Module execution or required output validation failed. |
+| 🟡 Warning | Execution finished with partial results or warnings. |
+| ⚪ Skipped | Module intentionally omitted. |
+| ⚫ Not available | Results unavailable, e.g. because an upstream module failed. |
+
+The single-sample report and multi-sample dashboard reflect execution status. A failed optional module does not prevent the other modules from running. The final TSV stores machine-readable `Status: <module>` columns. If Kleborate fails, virulence results are not available; no absence of virulence factors is inferred. Check the sample pipeline log for CheckM2 and the resistome-specific log for Kleborate.
 
 ## References
 

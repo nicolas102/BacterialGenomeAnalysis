@@ -2,7 +2,11 @@
 
 import os
 import subprocess
-from .config import get_database_path, get_resource
+import csv
+import tempfile
+import shutil
+from pathlib import Path
+from .config import get_database_path, get_resource, get_env
 
 def get_latest_amrfinder_db(base_path):
     """
@@ -71,17 +75,17 @@ def run_resistome(args):
     result_status = "Failed"
 
     # Select the tool according to the species mode.
-    with open(log_file_path, "a") as log:
+    with open(log_file_path, "w") as log:
         if genus == "klebsiella":
             print(f"[Resistome] Running Kleborate for {args.sample}...")
-            output_file = os.path.join(resistome_dir, f"{args.sample}_kleborate.txt")
+            output_file = os.path.join(resistome_dir, "klebsiella_pneumo_complex_output.txt")
             tool_used = "Kleborate"
 
             cmd = [
-                "kleborate",
+                "conda", "run", "-n", get_env(args, "kleborate"), "kleborate",
                 "-a", assembly_file,
-                "--outdir", resistome_dir,
-                "--p", "kpsc",
+                "-o", resistome_dir,
+                "-p", "kpsc",
                 "--trim_headers"
             ]
 
@@ -118,22 +122,40 @@ def run_resistome(args):
             if use_annotation:
                 cmd.extend(["-a", "bakta"])
 
-        # Run the command and write logs.
-        log.write(f"\n[Resistome] Running command: {' '.join(cmd)}\n")
+        # Run in a fresh directory for Kleborate; do not read stale results.
+        Path(output_file).unlink(missing_ok=True)
         try:
-            subprocess.run(cmd, stdout=log, stderr=log, check=True)
-            result_status = "Success"
-        except subprocess.CalledProcessError as e:
+            if genus == "klebsiella":
+                with tempfile.TemporaryDirectory(prefix="kleborate_", dir=resistome_dir) as tmp:
+                    tool_out = Path(tmp) / "output"
+                    cmd[cmd.index("-o") + 1] = str(tool_out)
+                    log.write(f"[Resistome] Running command: {cmd!r}\n")
+                    log.flush()
+                    subprocess.run(cmd, stdout=log, stderr=log, check=True)
+                    candidate = tool_out / Path(output_file).name
+                    if not candidate.is_file():
+                        raise FileNotFoundError(f"Kleborate did not produce {candidate.name}; check species assignment")
+                    with candidate.open() as f:
+                        reader = csv.DictReader(f, delimiter="\t")
+                        row = next(reader, None)
+                    if not row or not any(row.get(k) not in (None, "", "NA", "FAIL", "-") for k in ("ST", "resistance_score", "virulence_score")):
+                        raise ValueError("Kleborate output lacks usable KpSC typing results")
+                    shutil.copytree(tool_out, resistome_dir, dirs_exist_ok=True)
+            else:
+                log.write(f"[Resistome] Running command: {cmd!r}\n")
+                log.flush()
+                subprocess.run(cmd, stdout=log, stderr=log, check=True)
+                if not Path(output_file).is_file() or not Path(output_file).stat().st_size:
+                    raise FileNotFoundError(output_file)
+            result_status = "completed"
+        except (OSError, ValueError, subprocess.CalledProcessError) as e:
             log.write(f"[Resistome] Error: {e}\n")
-            print(f"[Error] {tool_used} failed. Check the log: {log_file_path}")
+            print(f"[Resistome] See {log_file_path} for {tool_used} diagnostics.")
+            result_status = "failed"
 
-    # Write the execution summary.
-    with open(summary_file, "a") as summary:
-        if not os.path.exists(summary_file) or os.path.getsize(summary_file) == 0:
-            summary.write("Sample\tTool\tStatus\tResult_File\n")
-        summary.write(f"{args.sample}\t{tool_used}\t{result_status}\t{os.path.basename(output_file)}\n")
-
-    print(f"[Resistome] {tool_used} completed. Results in: {output_file}")
-    print(f"[Resistome] Summary saved to: {summary_file}")
-
-    return output_file, summary_file
+    with open(summary_file, "w") as summary:
+        summary.write("Sample\tTool\tStatus\tResult_File\n")
+        summary.write(f"{args.sample}\t{tool_used}\t{result_status}\t{os.path.basename(output_file) if result_status == 'completed' else 'NA'}\n")
+    if result_status == "completed":
+        return output_file, summary_file
+    return None, summary_file

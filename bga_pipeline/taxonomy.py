@@ -1,12 +1,13 @@
 import os
 import subprocess
+from pathlib import Path
 from .config import get_database_path, get_env, get_resource
 
 def generate_fastani_id_file(args):
     fastani_dir = get_database_path(args, "fastani_db", "DB_to_fastANI")
-    id_file = fastani_dir / "DB.id.txt"
+    id_file = Path(args.outdir) / "taxonomy" / "DB.id.txt"
 
-    fasta_files = sorted(fastani_dir.glob("*.fasta"))
+    fasta_files = sorted(f for f in fastani_dir.glob("*.fasta") if f.is_file() and not f.name.startswith("."))
 
     if not fasta_files:
         raise FileNotFoundError(
@@ -41,6 +42,9 @@ class Taxonomy:
         summary_output = os.path.join(taxonomy_dir, "fastani_summary.tsv")
         fastani_threads = str(get_resource(args, "fastani_threads", default=8))
 
+        for stale in (fastani_output, summary_output, os.path.join(taxonomy_dir, "mlst_full.tsv"), os.path.join(taxonomy_dir, "mlst_summary.tsv")):
+            Path(stale).unlink(missing_ok=True)
+
         # Build the FastANI command.
         cmd_fastani = [
             "fastANI",
@@ -57,7 +61,7 @@ class Taxonomy:
             except subprocess.CalledProcessError as e:
                 log_file.write(f"[FastANI] Error: {e}\n")
                 print(f"[Error] FastANI failed. Check log file: {log_file_path}")
-                return None, None
+                return None, None, None
 
         # Process FastANI results.
         best_hit = None
@@ -138,10 +142,12 @@ class Taxonomy:
                         print(f"[Taxonomy] MLST summary saved as: {mlst_summary}")
 
                     else:
+                        mlst_summary = None
                         print("[Taxonomy] MLST output file not found.")
 
                 except subprocess.CalledProcessError as e:
                     log_file.write(f"[MLST] Error: {e}\n")
+                    mlst_summary = None
                     print(f"[Error] MLST failed. Check log file: {log_file_path}")
 
 

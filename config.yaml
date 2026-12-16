@@ -14,6 +14,8 @@ resources:
   spades_memory_gb: 64
 
 environments:
+  checkm2: "checkm2_env"
+  kleborate: "kleborate_env"
   bakta: "bakta_env"
   mlst: "mlst_env"
   mob_suite: "mob_suite_env"
@@ -32,7 +34,7 @@ assembly:
   min_contig_length: 1000
 
 metrics:
-  tool: "checkm"
+  tool: "checkm2"
 
 taxonomy:
   tool: "fastani"

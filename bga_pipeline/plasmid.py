@@ -42,6 +42,8 @@ def run_plasmid_analysis(args, assembly_fasta, log_file):
         return None
 
     # Expected outputs.
+    if not os.path.isfile(os.path.join(recon_dir, "contig_report.txt")):
+        return None
     plasmid_fastas = sorted([
         os.path.join(recon_dir, f)
         for f in os.listdir(recon_dir)

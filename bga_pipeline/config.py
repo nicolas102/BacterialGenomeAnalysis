@@ -23,6 +23,8 @@ DEFAULT_CONFIG = {
         "spades_memory_gb": 64,
     },
     "environments": {
+        "checkm2": "checkm2_env",
+        "kleborate": "kleborate_env",
         "bakta": "bakta_env",
         "mlst": "mlst_env",
         "mob_suite": "mob_suite_env",

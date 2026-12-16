@@ -45,8 +45,12 @@ def generate_report(args):
     Generate a master report from all modules, including metrics, taxonomy,
     annotation, resistome, and virulence results.
     """
-    run_annotation = not args.skip_annotation
-    run_plasmid = not args.skip_plasmid
+    states = getattr(args, "module_status", {})
+    def available(module):
+        return states.get(module, "completed") in ("completed", "warning")
+
+    run_annotation = not args.skip_annotation and available("Genome Annotation")
+    run_plasmid = not args.skip_plasmid and available("Plasmid Analysis")
 
     sample = args.sample
     module = args.species
@@ -64,6 +68,16 @@ def generate_report(args):
     amr_file = os.path.join(outdir, "resistome", f"{sample}_amrfinder.txt")
     vir_file = os.path.join(outdir, "virulence", f"{sample}_virulence_annotated.tsv")
     plasmid_report = os.path.join(outdir, "plasmids", "mob_recon", "contig_report.txt")
+
+    # Prevent parsing stale files after a failed invocation.
+    if not available("Genome Quality (CheckM2)"):
+        metrics_file = os.devnull
+    if not available("Taxonomic Assignment"):
+        fastani_file = mlst_file = os.devnull
+    if not available("Resistome Analysis"):
+        kleborate_file = amr_file = os.devnull
+    if not available("Virulence Factors"):
+        vir_file = os.devnull
 
     # ==== 2. Assembly metrics ====
     genome_size = num_contigs = mean_len = longest = shortest = n50 = coverage = "FAIL"
@@ -109,7 +123,7 @@ def generate_report(args):
             rev_reads, rev_len = get_read_stats(args.reverse)
             total_bases += rev_reads * rev_len
 
-        coverage = round(total_bases / genome_size, 1) if genome_size > 0 else "NA"
+        coverage = round(total_bases / genome_size, 1) if total_bases > 0 and genome_size > 0 else "NA"
 
     except Exception as e:
         print(f"[Report WARNING] Could not calculate assembly metrics: {e}")
@@ -121,7 +135,7 @@ def generate_report(args):
             reader = csv.DictReader(f, delimiter="\t")
             for row in reader:
                 sample_id = row.get("Name") or row.get("Bin Id")
-                if  sample_id == sample:
+                if sample_id in (sample, f"{sample}.fasta"):
                     completeness = row.get("Completeness", "FAIL")
                     contamination = row.get("Contamination", "FAIL")
                     break
@@ -272,6 +286,8 @@ def generate_report(args):
                         if row.get("molecule_type", "").lower() == "plasmid":
                             plasmids.append(row)
 
+                if not plasmids:
+                    plasmid_count = plasmid_total_size = 0
                 if plasmids:
                     plasmid_ids = {
                         p["primary_cluster_id"]
@@ -440,6 +456,10 @@ def generate_report(args):
 
     for k in sorted(virulence_data.keys()):
         row.append(virulence_data[k])
+
+    for name, state in states.items():
+        headers.append(f"Status: {name}")
+        row.append(state)
 
     with open(report_file, "w") as out:
         writer = csv.writer(out, delimiter="\t")

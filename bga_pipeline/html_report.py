@@ -9,6 +9,7 @@ from datetime import datetime
 
 import pandas as pd
 from jinja2 import Template
+from .status import LABELS, status_label
 
 # =========================================================
 # Shared constants (used by both the single-sample report
@@ -71,6 +72,7 @@ def generate_html_reports(args, tsv_file, module_status):
     Generate a dashboard-style HTML report with a side panel, switchable
     light/dark mode, and dynamic tabbed content.
     """
+    module_status = dict(module_status or {})
     df = pd.read_csv(tsv_file, sep="\t")
     row = df.iloc[0].to_dict()
 
@@ -90,7 +92,7 @@ def generate_html_reports(args, tsv_file, module_status):
 
     mobtyper_file = os.path.join(args.outdir, "plasmids", "mob_recon", "mobtyper_results.txt")
 
-    if os.path.exists(mobtyper_file):
+    if module_status.get("Plasmid Analysis") == "completed" and os.path.exists(mobtyper_file):
         try:
             df_mob = pd.read_csv(mobtyper_file, sep="\t")
 
@@ -141,54 +143,6 @@ def generate_html_reports(args, tsv_file, module_status):
     # Consistent inference of module status.
     # =========================================
 
-    def infer_module_status(row, evidence_fields):
-        """
-        Determine the module's actual status from its results.
-        """
-        values = [
-            row.get(f)
-            for f in evidence_fields
-            if f in row
-        ]
-
-        if not values:
-            return "skipped"
-
-        valid = [
-            v for v in values
-            if v not in ["NA", "FAIL", None, "", 0, "0"]
-        ]
-
-        if not valid:
-            return "warning"
-
-        return "ok"
-
-    # Minimal biological evidence required by each module.
-    MODULE_EVIDENCE = {
-        "Assembly Metrics": [
-            "Genome Size", "Contigs", "N50"
-        ],
-        "Genome Quality (CheckM2)": [
-            "Completeness", "Contamination"
-        ],
-        "Taxonomic Assignment": [
-            "Taxonomy", "ANI"
-        ],
-        "Genome Annotation": [
-            "CDSs", "rRNAs", "tRNAs"
-        ],
-        "Plasmid Analysis": [
-            "Plasmid count",
-            "MOB primary clusters",
-            "Plasmid mobility"
-        ],
-        "Virulence Factors": [
-            k for k in row.keys()
-            if k.lower().startswith("virulence_")
-        ]
-    }
-
     if args.species.lower() in ["pseudomonas", "generic"]:
 
         resistome_fields = [
@@ -199,17 +153,16 @@ def generate_html_reports(args, tsv_file, module_status):
     else:
         resistome_fields = [
             k for k in row.keys()
-            if any(x in k.lower() for x in [
+            if not k.startswith("Status: ") and any(x in k.lower() for x in [
                 "resistance", "bla", "amr", "acquired", "mutation", "class"
             ])
         ]
-    MODULE_EVIDENCE["Resistome Analysis"] = resistome_fields
-
-    # Recalculate every module status using the same approach.
-    module_status = {}
-
-    for module, fields in MODULE_EVIDENCE.items():
-        module_status[module] = infer_module_status(row, fields)
+    module_status = dict(module_status or {})
+    module_status.pop("Sample Overview", None)
+    for key in ("Assembly Metrics", "Genome Quality (CheckM2)", "Taxonomic Assignment",
+                "Genome Annotation", "Plasmid Analysis", "Resistome Analysis", "Virulence Factors"):
+        module_status.setdefault(key, row.get(f"Status: {key}", "not_available"))
+    module_status = {key: value if value in LABELS else "not_available" for key, value in module_status.items()}
 
     # ===============================
     # Dynamic MLST fields.
@@ -237,7 +190,7 @@ def generate_html_reports(args, tsv_file, module_status):
         "Genome Annotation": ["CDSs", "pseudogenes", "hypotheticals", "rRNAs", "tRNAs", "tmRNAs", "ncRNAs", "repeat_Region", "CRISPR", "sORFs", "gaps", "oriCs", "oriVs", "oriTs"],
         "Plasmid Analysis": ["Plasmid count", "Plasmid total size (bp)", "Plasmid mobility", "Plasmid replicons", "Plasmid relaxases", "Plasmid MPF types", "Any circular plasmid", "Mash nearest neighbor", "Mash distance", "MOB primary clusters", "Predicted host range", "Associated PMIDs"],
         "Resistome Analysis": resistome_fields,
-        "Virulence Factors": [k for k in row.keys() if any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])],
+        "Virulence Factors": [k for k in row.keys() if not k.startswith("Status: ") and any(x in k.lower() for x in ["virul", "clb", "iuc", "iro", "rmp", "colibactin", "aerobactin"])],
     }
 
     if args.skip_plasmid:
@@ -259,15 +212,6 @@ def generate_html_reports(args, tsv_file, module_status):
 
     # Module statuses do not include the Sample Overview section.
     module_status_filtered = module_status
-
-    # Status colors.
-    status_colors = {
-        "ok": "limegreen",
-        "warning": "orange",
-        "skipped": "gray",
-        "not_applicable": "gray",
-        "failed": "crimson"
-    }
 
     is_klebsiella = args.species and args.species.lower() == "klebsiella"
 
@@ -521,19 +465,21 @@ def generate_html_reports(args, tsv_file, module_status):
           </table>
 
           <h3>Module Status</h3>
+          <p>Execution status is independent of the number of genes or plasmids detected.</p>
           <table>
             <thead><tr><th>Module</th><th>Status</th></tr></thead>
             <tbody>
               {% for module, status in module_status_filtered.items() %}
-                {% set color = status_colors.get(status.lower(), "gray") %}
                 <tr>
                   <td>{{ module }}</td>
-                  <td><span class="status-dot" style="color:{{ color }}">●</span>{{ status }}</td>
+                  <td>{{ status_labels.get(status, status_labels["not_available"]) }}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
-              {% elif section == "Virulence Factors" and not is_klebsiella %}
+        {% elif module_status_filtered.get(section) in ["failed", "not_available", "skipped"] %}
+          <p><em>{{ status_labels[module_status_filtered[section]] }} — no results available for this run.</em></p>
+        {% elif section == "Virulence Factors" and not is_klebsiella %}
       {% if virulence_by_category %}
         <table class="display">
           <thead>
@@ -573,7 +519,7 @@ def generate_html_reports(args, tsv_file, module_status):
           {% elif section == "Plasmid Analysis" and module_status_filtered["Plasmid Analysis"] == "skipped" %}
             <p><em>This analysis was skipped by the user (--skip_plasmid).</em></p>
           {% else %}
-            <p><em>No data available for this section.</em></p>
+            <p><em>{% if section == "Resistome Analysis" and module_status_filtered.get(section) == "completed" %}No resistance hits reported.{% else %}No data available for this section.{% endif %}</em></p>
           {% endif %}
         {% endif %}
      </div>
@@ -623,13 +569,13 @@ def generate_html_reports(args, tsv_file, module_status):
         row=row,
         sections=sections,
         module_status_filtered=module_status_filtered,
-        status_colors=status_colors,
+        status_labels=LABELS,
         virulence_by_category=virulence_by_category,
         is_klebsiella=is_klebsiella,
     )
 
     html_out = os.path.join(args.outdir, f"{args.sample}_report.html")
-    with open(html_out, "w") as f:
+    with open(html_out, "w", encoding="utf-8") as f:
         f.write(html_content)
 
     print(f"[HTML] MultiQC-like report generated successfully: {html_out}")
@@ -744,14 +690,14 @@ def generate_batch_dashboard(parent_outdir, batch_results):
                    "Taxonomy", "ANI", "ST", "Plasmid count"]
         for m in metrics:
             row[m] = "NA"
-        row["Resistome hits"] = 0
-        row["Virulence hits"] = 0
+        row["Resistome hits"] = "NA"
+        row["Virulence hits"] = "NA"
 
         report_tsv = result.get("report_tsv") or os.path.join(
             result["outdir"], f"{result['sample']}_final_report.tsv"
         )
 
-        if result["status"] == "completed" and os.path.isfile(report_tsv):
+        if result["status"] in ("completed", "warning") and os.path.isfile(report_tsv):
             try:
                 df = pd.read_csv(report_tsv, sep="\t")
                 d = df.iloc[0].to_dict()
@@ -767,8 +713,14 @@ def generate_batch_dashboard(parent_outdir, batch_results):
                 resistome_hits = _extract_resistome_hits(d, species_mode)
                 virulence_hits = _extract_virulence_hits(d, species_mode)
 
-                row["Resistome hits"] = len(resistome_hits)
-                row["Virulence hits"] = sum(virulence_hits.values())
+                failed_states = ("failed", "warning", "not_available")
+                module_states = [v for k, v in d.items() if k.startswith("Status: ")]
+                if any(v in failed_states for v in module_states):
+                    row["Status"] = "warning"
+                    if row["Error"] == "—":
+                        row["Error"] = "; ".join(f"{k[8:]}: {v}" for k, v in d.items() if k.startswith("Status: ") and v in failed_states)
+                row["Resistome hits"] = len(resistome_hits) if d.get("Status: Resistome Analysis") not in failed_states else "NA"
+                row["Virulence hits"] = sum(virulence_hits.values()) if d.get("Status: Virulence Factors") not in failed_states else "NA"
 
                 resistome_by_species[species_mode].update(resistome_hits)
                 virulence_by_species[species_mode].update(virulence_hits.keys())
@@ -881,6 +833,7 @@ def generate_batch_dashboard(parent_outdir, batch_results):
             avg_completeness=avg_completeness,
             avg_contamination=avg_contamination,
             status_counts=status_counts,
+            status_labels=LABELS,
             assembly_groups=assembly_groups,
             taxonomy_groups=taxonomy_groups,
             resistome_groups=resistome_groups,
@@ -1307,7 +1260,7 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
               {% for col in columns %}
                 <td>
                   {% if col == 'Status' %}
-                    <span class="badge {{ row[col].lower() }}">{{ row[col] }}</span>
+                    <span class="badge {{ row[col].lower() }}">{{ status_labels.get(row[col], status_labels["not_available"]) }}</span>
                   {% elif col == 'Report' and row['Status'] != 'failed' and row['Report'] %}
                     <a href="{{ row[col] }}" target="_blank">View report</a>
                   {% elif col == 'Report' %}
