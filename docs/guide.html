@@ -18,168 +18,270 @@
 </nav>
 </header>
 <main class="wrap manual">
-<aside><small>On this page</small><a href="#installation">Installation</a><a href="#execution">Execution</a><a href="#examples">Usage examples</a><a href="#citation">How to cite BGA</a><a href="#references">References</a></aside>
+<aside><small>On this page</small><a href="#installation">Installation</a><a href="#configuration">Configuration</a><a href="#execution">Execution</a><a href="#examples">Usage examples</a><a href="#dashboard">Multi-sample dashboard</a><a href="#output">Output structure</a><a href="#removal">Environment removal</a><a href="#citation">How to cite BGA</a><a href="#references">References</a></aside>
 <div class="content">
 <small>Documentation / Linux</small>
 <h1>Project guide</h1>
-<p>Find the supported environment, compare report formats and credit the software behind your results.</p>
+<p>Install and configure BGA, run bacterial genome analyses from sequencing reads or assembled genomes, and explore individual and multi-sample reports.</p>
 <section id="installation"><h2>Installation</h2>
+<h3>System requirements</h3>
+<p>BGA targets Linux (Ubuntu 20.04 or later recommended) and can be used on Linux workstations and SLURM environments. Install Conda or Mambaforge before proceeding. An internet connection and sufficient disk space are required for the software environments and reference databases.</p>
+<h3>Quick installation</h3>
+<p>Clone the repository and run the provided installer.</p>
 <div class="snippet" id="command-01">
-  <div><strong>System requirements</strong><button type="button" aria-label="Copy code for System requirements" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Quick installation</strong><button type="button" aria-label="Copy code for Quick installation" hidden>Copy</button></div>
+  <pre><code class="language-bash">git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
+cd BacterialGenomeAnalysis
+python install.py</code></pre>
   <span role="status"></span>
 </div>
+<h3>Manual installation</h3>
+<p>Use this alternative if you prefer to create the environments yourself. Run the following commands from a terminal with Mamba or Conda available.</p>
 <div class="snippet" id="command-02">
-  <div><strong>Supported platforms</strong><button type="button" aria-label="Copy code for Supported platforms" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Clone the repository</strong><button type="button" aria-label="Copy code for Clone the repository" hidden>Copy</button></div>
+  <pre><code class="language-bash">git clone https://github.com/nicolas102/BacterialGenomeAnalysis.git
+cd BacterialGenomeAnalysis</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-03">
-  <div><strong>Software versions</strong><button type="button" aria-label="Copy code for Software versions" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Create and activate the main environment</strong><button type="button" aria-label="Copy code for Create and activate the main environment" hidden>Copy</button></div>
+  <pre><code class="language-bash">mamba env create -f environment.yml
+conda activate BGA</code></pre>
   <span role="status"></span>
 </div>
+<p>Create the isolated environments used by the annotation, MLST and plasmid modules. If you use Conda instead of Mamba, replace <code>mamba</code> with <code>conda</code> in the environment creation commands.</p>
 <div class="snippet" id="command-04">
-  <div><strong>Project files</strong><button type="button" aria-label="Copy code for Project files" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Install isolated tool environments</strong><button type="button" aria-label="Copy code for Install isolated tool environments" hidden>Copy</button></div>
+  <pre><code class="language-bash">mamba create -n bakta_env -c conda-forge -c bioconda bakta=1.12.0 pyhmmer=0.12.0
+mamba create -n mlst_env -c conda-forge -c bioconda mlst
+mamba create -n mob_suite_env -c conda-forge -c bioconda mob_suite=3.1.9</code></pre>
   <span role="status"></span>
 </div>
+<h3>Install the reference databases</h3>
+<p>Before the first analysis, activate the main BGA environment and install the reference databases. BGA downloads VFDB, the Bakta database and the FastANI reference database. The default database directory is <code>data/db/</code>. Downloads are cached locally to avoid repeated transfers.</p>
 <div class="snippet" id="command-05">
-  <div><strong>Directory layout</strong><button type="button" aria-label="Copy code for Directory layout" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Install databases</strong><button type="button" aria-label="Copy code for Install databases" hidden>Copy</button></div>
+  <pre><code class="language-bash">conda activate BGA
+bga --install_db</code></pre>
   <span role="status"></span>
 </div>
+<p>Check the <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">release history</a> when recording the software version. Changes on the main branch can appear before a release.</p>
+</section>
+<section id="configuration"><h2>Configuration</h2>
+<p>The pipeline reads <code>config.yaml</code> by default. It defines computing resources, names of isolated Conda environments, the database root and the minimum contig length. Isolated environments are intentional because some dependencies are incompatible.</p>
+<p>Example configuration (YAML):</p>
 <div class="snippet" id="command-06">
-  <div><strong>Storage requirements</strong><button type="button" aria-label="Copy code for Storage requirements" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>config.yaml</strong><button type="button" aria-label="Copy code for config.yaml" hidden>Copy</button></div>
+  <pre><code class="language-yaml">resources:
+  trimmomatic_threads: 4
+  bakta_threads: 6
+  fastani_threads: 8
+  amrfinder_threads: 8
+  checkm2_threads: 8
+  flye_threads: 12
+  spades_threads: 8
+  spades_memory_gb: 64
+
+environments:
+  bakta: "bakta_env"
+  mlst: "mlst_env"
+  mob_suite: "mob_suite_env"
+
+databases:
+  root: "data/db"
+
+assembly:
+  min_contig_length: 1000</code></pre>
   <span role="status"></span>
 </div>
+<p>To use a custom configuration, add <code>--config /path/to/config.yaml</code> to an analysis command, as shown below. Adapt the paths, resources and environment names to your system.</p>
 <div class="snippet" id="command-07">
-  <div><strong>Environment overview</strong><button type="button" aria-label="Copy code for Environment overview" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Run with a custom configuration</strong><button type="button" aria-label="Copy code for Run with a custom configuration" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga --config /path/to/config.yaml --sample SAMPLE_05 --species klebsiella --genome genome.fasta --outdir /results/SAMPLE_05</code></pre>
   <span role="status"></span>
 </div>
-<div class="snippet" id="command-08">
-  <div><strong>User permissions</strong><button type="button" aria-label="Copy code for User permissions" hidden>Copy</button></div>
-  <pre><code></code></pre>
-  <span role="status"></span>
-</div>
-<div class="snippet" id="command-09">
-  <div><strong>Compatibility notes</strong><button type="button" aria-label="Copy code for Compatibility notes" hidden>Copy</button></div>
-  <pre><code></code></pre>
-  <span role="status"></span>
-</div>
-<div class="snippet" id="command-10">
-  <div><strong>Installation FAQ</strong><button type="button" aria-label="Copy code for Installation FAQ" hidden>Copy</button></div>
-  <pre><code></code></pre>
-  <span role="status"></span>
-</div>
-<h3>Supported environment</h3>
-<p>BGA targets Linux. The project documents Ubuntu 20.04 and later, with Conda or Mamba for managing software environments. The website itself requires only a browser.</p>
-<p>Check the <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">release history</a> when recording a software version. Changes on the main branch can appear before a release.</p>
 </section>
 <section id="execution"><h2>Execution</h2>
+<p>BGA is a command-line project. This website hosts documentation only; it does not accept uploads or run analyses. Activate the main environment and inspect the available command-line options.</p>
+<div class="snippet" id="command-08">
+  <div><strong>Activate BGA and display the help menu</strong><button type="button" aria-label="Copy code for Activate BGA and display the help menu" hidden>Copy</button></div>
+  <pre><code class="language-bash">conda activate BGA
+bga --help</code></pre>
+  <span role="status"></span>
+</div>
+<h3>Multiple samples</h3>
+<p>Create a tab-delimited file named <code>samples.tsv</code> with the exact header below. Leave unused fields blank or write <code>NA</code>. Paths may be relative to the manifest location.</p>
+<div class="snippet" id="command-09">
+  <div><strong>samples.tsv</strong><button type="button" aria-label="Copy code for samples.tsv" hidden>Copy</button></div>
+  <pre><code class="language-tsv">sample	species	r1	r2	ONT	PacBio	assembly
+SAMPLE_01	klebsiella	reads/SAMPLE_01_R1.fastq.gz	reads/SAMPLE_01_R2.fastq.gz	NA	NA	NA
+SAMPLE_02	pseudomonas	NA	NA	reads/SAMPLE_02_ONT.fastq.gz	NA	NA
+SAMPLE_03	generic	NA	NA	NA	NA	assemblies/SAMPLE_03.fasta</code></pre>
+  <span role="status"></span>
+</div>
+<p>Each row must contain one supported input combination:</p>
+<ul><li>A complete Illumina <code>r1</code>/<code>r2</code> pair.</li><li>ONT or PacBio reads.</li><li>A complete Illumina pair plus exactly one long-read input (ONT or PacBio).</li><li>An assembled genome.</li></ul>
+<p>ONT and PacBio cannot be used together, and assemblies cannot be combined with reads. The <code>--outdir</code> argument identifies the parent directory; each sample has its own subdirectory. The flags <code>--skip_annotation</code> and <code>--skip_plasmid</code>, if specified, apply to every row.</p>
+<div class="snippet" id="command-10">
+  <div><strong>Run multiple samples</strong><button type="button" aria-label="Copy code for Run multiple samples" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga --sample-file samples.tsv --outdir /results</code></pre>
+  <span role="status"></span>
+</div>
+<p><code>--samples-file</code> is an equivalent alias for <code>--sample-file</code>. At completion, the parent output directory includes <code>bga_multi_sample_dashboard.html</code>, with a comparison table and links to individual HTML reports.</p>
+<h3>Execution profiles</h3>
+<p>The default laptop profile runs one sample at a time to limit RAM contention. The HPC profile runs batches of up to three concurrent samples. An explicit parallel-sample limit can be selected after validating available CPU and memory. Adjust the resource values in <code>config.yaml</code> before launching simultaneous analyses.</p>
 <div class="snippet" id="command-11">
-  <div><strong>Execution overview</strong><button type="button" aria-label="Copy code for Execution overview" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Laptop profile (default)</strong><button type="button" aria-label="Copy code for Laptop profile (default)" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga --sample-file samples.tsv --outdir /results --execution-profile laptop</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-12">
-  <div><strong>Local workstations</strong><button type="button" aria-label="Copy code for Local workstations" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>HPC profile</strong><button type="button" aria-label="Copy code for HPC profile" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga --sample-file samples.tsv --outdir /results --execution-profile hpc</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-13">
-  <div><strong>Shared computing environments</strong><button type="button" aria-label="Copy code for Shared computing environments" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Limit execution to two concurrent samples</strong><button type="button" aria-label="Copy code for Limit execution to two concurrent samples" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga --sample-file samples.tsv --outdir /results --max-parallel-samples 2</code></pre>
   <span role="status"></span>
 </div>
+<p>For reproducibility, record the BGA software revision, configuration, analysis date and sample identifiers together.</p>
+</section>
+<section id="examples"><h2>Usage examples</h2>
+<p>Run individual samples using the command corresponding to the available sequencing data. Replace example filenames, sample labels and output paths with your own values.</p>
+<h3>Short and long reads</h3>
 <div class="snippet" id="command-14">
-  <div><strong>Resource considerations</strong><button type="button" aria-label="Copy code for Resource considerations" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Illumina short reads</strong><button type="button" aria-label="Copy code for Illumina short reads" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_01 \
+  --species klebsiella \
+  --forward reads_R1.fastq.gz \
+  --reverse reads_R2.fastq.gz \
+  --outdir /results/SAMPLE_01</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-15">
-  <div><strong>Session information</strong><button type="button" aria-label="Copy code for Session information" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Nanopore reads</strong><button type="button" aria-label="Copy code for Nanopore reads" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_02 \
+  --species pseudomonas \
+  --nanopore reads.fastq.gz \
+  --outdir /results/SAMPLE_02</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-16">
-  <div><strong>Progress indicators</strong><button type="button" aria-label="Copy code for Progress indicators" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>PacBio reads</strong><button type="button" aria-label="Copy code for PacBio reads" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_03 \
+  --species generic \
+  --pacbio reads.fastq.gz \
+  --outdir /results/SAMPLE_03</code></pre>
   <span role="status"></span>
 </div>
+<h3>Hybrid assembly</h3><p>Combine paired Illumina reads with one long-read technology. Choose either the ONT example or the PacBio example, not both.</p>
 <div class="snippet" id="command-17">
-  <div><strong>Log files</strong><button type="button" aria-label="Copy code for Log files" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Hybrid assembly (Illumina + ONT)</strong><button type="button" aria-label="Copy code for Hybrid assembly (Illumina + ONT)" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_04 \
+  --species klebsiella \
+  --forward reads_R1.fastq.gz \
+  --reverse reads_R2.fastq.gz \
+  --nanopore reads.fastq.gz \
+  --outdir /results/SAMPLE_04</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-18">
-  <div><strong>Completion status</strong><button type="button" aria-label="Copy code for Completion status" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Hybrid assembly (Illumina + PacBio)</strong><button type="button" aria-label="Copy code for Hybrid assembly (Illumina + PacBio)" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_04 \
+  --species klebsiella \
+  --forward reads_R1.fastq.gz \
+  --reverse reads_R2.fastq.gz \
+  --pacbio reads.fastq.gz \
+  --outdir /results/SAMPLE_04</code></pre>
   <span role="status"></span>
 </div>
-<p>BGA is a command-line project for Linux workstations and SLURM clusters. This site hosts documentation only. It does not accept uploads or run analyses.</p>
-<p>For an existing analysis, record the software revision, date and report identifier together. These details help distinguish reports created at different times.</p>
-</section>
-<section id="examples"><h2>Usage examples</h2>
+<h3>Assembled genomes</h3>
 <div class="snippet" id="command-19">
-  <div><strong>Sample labels</strong><button type="button" aria-label="Copy code for Sample labels" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Assembled genome</strong><button type="button" aria-label="Copy code for Assembled genome" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_05 \
+  --species klebsiella \
+  --genome genome.fasta \
+  --outdir /results/SAMPLE_05</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-20">
-  <div><strong>Single-sample reports</strong><button type="button" aria-label="Copy code for Single-sample reports" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Skip annotation and plasmid analysis</strong><button type="button" aria-label="Copy code for Skip annotation and plasmid analysis" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga \
+  --sample SAMPLE_06 \
+  --species klebsiella \
+  --genome genome.fasta \
+  --skip_annotation \
+  --skip_plasmid \
+  --outdir /results/SAMPLE_06</code></pre>
   <span role="status"></span>
 </div>
+<p>The two skip flags may also be used individually to omit the corresponding analysis module.</p>
+</section>
+<section id="dashboard"><h2>Multi-sample dashboard</h2>
+<p>To compare individual reports generated in separate runs without rerunning genome analyses, create a tab-delimited manifest named <code>existing_reports.tsv</code> with the columns <code>sample</code> and <code>report_tsv</code>. Paths can be relative to the manifest location.</p>
 <div class="snippet" id="command-21">
-  <div><strong>Multi-sample dashboards</strong><button type="button" aria-label="Copy code for Multi-sample dashboards" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>existing_reports.tsv</strong><button type="button" aria-label="Copy code for existing_reports.tsv" hidden>Copy</button></div>
+  <pre><code class="language-tsv">sample	report_tsv
+KPN_assembly	/mnt/d/Proyectos/genomes/Benchmarking/TestBenchmarking/TSV/KPN_assembly_final_report.tsv
+Pae_assembly	/mnt/d/Proyectos/genomes/Benchmarking/TestBenchmarking/TSV/Pae_assembly_final_report.tsv</code></pre>
   <span role="status"></span>
 </div>
 <div class="snippet" id="command-22">
-  <div><strong>Report navigation</strong><button type="button" aria-label="Copy code for Report navigation" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Generate a consolidated dashboard</strong><button type="button" aria-label="Copy code for Generate a consolidated dashboard" hidden>Copy</button></div>
+  <pre><code class="language-bash">bga --generate-multi-dashboard existing_reports.tsv --outdir /results/dashboard</code></pre>
   <span role="status"></span>
 </div>
+<p>If an individual HTML report is outside the directory containing its TSV, add an optional <code>report_html</code> column with the path. Otherwise, if the HTML cannot be located, the dashboard displays <strong>Not available</strong>.</p>
 <div class="snippet" id="command-23">
-  <div><strong>Table filters</strong><button type="button" aria-label="Copy code for Table filters" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Manifest with optional report_html column</strong><button type="button" aria-label="Copy code for Manifest with optional report_html column" hidden>Copy</button></div>
+  <pre><code class="language-tsv">sample	report_tsv	report_html
+KPN_assembly	TSV/KPN_assembly_final_report.tsv	HTML/KPN_assembly_final_report.html</code></pre>
   <span role="status"></span>
 </div>
+<h3>Compare and export results</h3>
+<p>The dashboard includes species-specific comparisons for Assembly/QC, taxonomy, resistome and virulence, along with filters by sample name and species mode. Individual and multi-sample reports share the same light/dark theme.</p>
+<p>In <strong>All Samples</strong>, select a species mode and click <strong>Download selected species TSV</strong>. The export includes the union of all original <code>*_final_report.tsv</code> headers for that species. It is generated only when clicked and named <code>bga_&lt;species&gt;_compiled_final_reports.tsv</code>.</p>
+<p>The compiled export starts with Excel's <code>sep=TAB</code> directive so it opens in columns even when the system list separator is not a tab. Command-line or statistical parsers may need to skip that first line before reading the header.</p>
+</section>
+<section id="output"><h2>Output structure</h2>
+<p>Each sample has its own output directory with module-specific results and final HTML and TSV reports.</p>
 <div class="snippet" id="command-24">
-  <div><strong>Sorting results</strong><button type="button" aria-label="Copy code for Sorting results" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Sample output directory</strong></div>
+  <pre><code class="language-text">outdir/
+├── assembly/
+├── metrics/
+├── taxonomy/
+├── annotation/
+├── plasmid/
+├── resistome/
+├── virulence/
+├── &lt;sample&gt;_final_report.tsv
+└── &lt;sample&gt;_final_report.html</code></pre>
   <span role="status"></span>
 </div>
+<h3>Interactive HTML report</h3>
+<p>Open <code>&lt;sample&gt;_final_report.html</code> in a browser to review the results. The report includes side navigation, module-specific results, structured visualizations and light/dark modes.</p>
+<h3>TSV summary</h3>
+<p>Use <code>&lt;sample&gt;_final_report.tsv</code> for spreadsheet-based review and downstream statistical analyses. Import using the tab character as the delimiter. For multiple samples, use the consolidated dashboard export described above.</p>
+</section>
+<section id="removal"><h2>Environment removal</h2>
+<p>Only run these commands if you want to uninstall the BGA Conda environments. Close running analyses and leave the active environment before removing it. The commands remove the specified environments; downloaded databases and analysis results are separate.</p>
 <div class="snippet" id="command-25">
-  <div><strong>Light and dark themes</strong><button type="button" aria-label="Copy code for Light and dark themes" hidden>Copy</button></div>
-  <pre><code></code></pre>
+  <div><strong>Remove BGA and isolated environments</strong><button type="button" aria-label="Copy code for Remove BGA and isolated environments" hidden>Copy</button></div>
+  <pre><code class="language-bash">conda deactivate
+conda remove --name BGA --all
+conda remove --name bakta_env --all
+conda remove --name mlst_env --all
+conda remove --name mob_suite_env --all</code></pre>
   <span role="status"></span>
 </div>
-<div class="snippet" id="command-26">
-  <div><strong>HTML reports</strong><button type="button" aria-label="Copy code for HTML reports" hidden>Copy</button></div>
-  <pre><code></code></pre>
-  <span role="status"></span>
-</div>
-<div class="snippet" id="command-27">
-  <div><strong>TSV summaries</strong><button type="button" aria-label="Copy code for TSV summaries" hidden>Copy</button></div>
-  <pre><code></code></pre>
-  <span role="status"></span>
-</div>
-<div class="snippet" id="command-28">
-  <div><strong>Report metadata</strong><button type="button" aria-label="Copy code for Report metadata" hidden>Copy</button></div>
-  <pre><code></code></pre>
-  <span role="status"></span>
-</div>
-<p>These fictional records illustrate how to review exported files. The headings are illustrative and do not specify a BGA output schema.</p>
-<h3>Read a single report</h3>
-<p>Open an exported HTML report in a browser. For a review meeting about Demo A, match the report identifier with your notes before sharing a screenshot.</p>
-<div class="sample"><small>Example · HTML</small><h3>Demo A</h3><p>Report R-001 · 12 June 2026</p></div>
-<h3>Compare two exports</h3>
-<p>Open a TSV summary in a spreadsheet and select the tab character as the separator. In this example, sorting by date places R-002 first when the newest entry is shown at the top.</p>
-<table><caption>Illustrative report index</caption><thead><tr><th>Report</th><th>Label</th><th>Date</th></tr></thead><tbody><tr><td>R-001</td><td>Demo A</td><td>2026-06-12</td></tr><tr><td>R-002</td><td>Demo B</td><td>2026-06-14</td></tr></tbody></table>
 </section>
 <section id="citation"><h2>How to cite BGA</h2>
 <p>Replace the bracketed fields with the year and revision you used. Include the relevant publications below separately.</p>
