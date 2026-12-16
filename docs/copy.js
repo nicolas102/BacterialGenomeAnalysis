@@ -4,6 +4,10 @@ document.querySelectorAll('.snippet').forEach(block => {
   const status = block.querySelector('[role="status"]');
   button.hidden = false;
   button.addEventListener('click', async () => {
+    if (!code.textContent.trim()) {
+      status.textContent = 'No code to copy yet.';
+      return;
+    }
     try {
       await navigator.clipboard.writeText(code.textContent);
       status.textContent = 'Copied';

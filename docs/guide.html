@@ -7,7 +7,7 @@
 <meta name="description" content="Explore BGA, an open-source bacterial genomics project. Discover supported data types, analysis modules, reports and platform compatibility.">
 <meta name="theme-color" content="#333f45">
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=2">
 </head>
 <body>
 <header>
@@ -23,24 +23,38 @@
 <small>Documentation / Linux</small>
 <h1>Project guide</h1>
 <p>Find the supported environment, compare report formats and credit the software behind your results.</p>
-<p class="note">The Linux commands below are for viewing existing files only. Replace the demo filenames with your own. They do not install or run BGA.</p>
 <section id="installation"><h2>Installation</h2>
+<div class="snippet">
+  <div><strong>Bash</strong><button type="button" aria-label="Copy installation code" hidden>Copy</button></div>
+  <pre><code></code></pre>
+  <span role="status"></span>
+</div>
 <h3>Supported environment</h3>
 <p>BGA targets Linux. The project documents Ubuntu 20.04 and later, with Conda or Mamba for managing software environments. The website itself requires only a browser.</p>
-<p>Check the <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">release history</a> when recording a software version. Changes on the main branch can appear before a release.</p><div class="snippet"><div><strong>Check the local report viewer on a Linux desktop</strong><button type="button" hidden>Copy</button></div><pre><code>xdg-open --version</code></pre><span role="status"></span></div>
+<p>Check the <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">release history</a> when recording a software version. Changes on the main branch can appear before a release.</p>
 </section>
 <section id="execution"><h2>Execution</h2>
+<div class="snippet">
+  <div><strong>Bash</strong><button type="button" aria-label="Copy execution code" hidden>Copy</button></div>
+  <pre><code></code></pre>
+  <span role="status"></span>
+</div>
 <p>BGA is a command-line project for Linux workstations and SLURM clusters. This site hosts documentation only. It does not accept uploads or run analyses.</p>
-<p>For an existing analysis, record the software revision, date and report identifier together. These details help distinguish reports created at different times.</p><div class="snippet"><div><strong>Open an existing HTML report from its folder</strong><button type="button" hidden>Copy</button></div><pre><code>xdg-open ./demo_report.html</code></pre><span role="status"></span></div>
+<p>For an existing analysis, record the software revision, date and report identifier together. These details help distinguish reports created at different times.</p>
 </section>
 <section id="examples"><h2>Usage examples</h2>
+<div class="snippet">
+  <div><strong>Bash</strong><button type="button" aria-label="Copy examples code" hidden>Copy</button></div>
+  <pre><code></code></pre>
+  <span role="status"></span>
+</div>
 <p>These fictional records illustrate how to review exported files. The headings are illustrative and do not specify a BGA output schema.</p>
 <h3>Read a single report</h3>
 <p>Open an exported HTML report in a browser. For a review meeting about Demo A, match the report identifier with your notes before sharing a screenshot.</p>
 <div class="sample"><small>Example · HTML</small><h3>Demo A</h3><p>Report R-001 · 12 June 2026</p></div>
 <h3>Compare two exports</h3>
 <p>Open a TSV summary in a spreadsheet and select the tab character as the separator. In this example, sorting by date places R-002 first when the newest entry is shown at the top.</p>
-<table><caption>Illustrative report index</caption><thead><tr><th>Report</th><th>Label</th><th>Date</th></tr></thead><tbody><tr><td>R-001</td><td>Demo A</td><td>2026-06-12</td></tr><tr><td>R-002</td><td>Demo B</td><td>2026-06-14</td></tr></tbody></table><div class="snippet"><div><strong>Preview the header and first five lines of a TSV export</strong><button type="button" hidden>Copy</button></div><pre><code>head -n 6 ./demo_final_report.tsv</code></pre><span role="status"></span></div>
+<table><caption>Illustrative report index</caption><thead><tr><th>Report</th><th>Label</th><th>Date</th></tr></thead><tbody><tr><td>R-001</td><td>Demo A</td><td>2026-06-12</td></tr><tr><td>R-002</td><td>Demo B</td><td>2026-06-14</td></tr></tbody></table>
 </section>
 <section id="citation"><h2>How to cite BGA</h2>
 <p>Replace the bracketed fields with the year and revision you used. Include the relevant publications below separately.</p>
@@ -59,7 +73,7 @@
 <li><strong>VFDB – Virulence factor database</strong><p>Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification scheme for bacterial virulence factors. Nucleic Acids Res. 2022;50(D1):D912-D917.</p><a href="https://doi.org/10.1093/nar/gkab1107">doi:10.1093/nar/gkab1107 ↗</a></li></ol>
 <a href="#">Back to top ↑</a></section>
 </div></main>
-<script src="copy.js"></script>
+<script src="copy.js?v=2"></script>
 <script src="references.js"></script>
 <footer><div class="wrap"><div><strong>BGA · Bacterial Genome Analysis</strong><br>Developed by Nicolás Forero Pineda</div>
 <a href="https://github.com/nicolas102/BacterialGenomeAnalysis/releases">Releases ↗</a>
