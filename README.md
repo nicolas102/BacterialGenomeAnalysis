@@ -7,9 +7,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
 
-[Project website](https://nicolas102.github.io/BacterialGenomeAnalysis/) · [Documentation](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html) · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
+[Project website][bga-site] · [Documentation][bga-site] · [Report examples](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#examples) · [References](#references)
 
 </div>
+
+[bga-site]: https://nicolas102.github.io/BacterialGenomeAnalysis/
 
 BGA is a modular Python project for bacterial genome analysis. It accepts sequencing reads or assembled genomes and presents results in interactive HTML reports and structured TSV summaries.
 
