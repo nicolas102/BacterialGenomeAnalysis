@@ -1,5 +1,0 @@
-pyyaml
-biopython
-pandas
-numpy
-requests
