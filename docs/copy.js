@@ -2,6 +2,7 @@ document.querySelectorAll('.snippet').forEach(block => {
   const button = block.querySelector('button');
   const code = block.querySelector('code');
   const status = block.querySelector('[role="status"]');
+  if (!button || !code || !status) return;
   button.hidden = false;
   button.addEventListener('click', async () => {
     if (!code.textContent.trim()) {
