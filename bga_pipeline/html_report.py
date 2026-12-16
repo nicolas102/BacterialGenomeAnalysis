@@ -298,6 +298,7 @@ def generate_html_reports(args, tsv_file, module_status):
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BGA Report – {{ sample }}</title>
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -480,7 +481,7 @@ def generate_html_reports(args, tsv_file, module_status):
     }
     input:checked + .slider { background-color: var(--accent-color); }
     input:checked + .slider:before { transform: translateX(24px); }
-  </style>
+  """ + _REPORT_STYLE + r"""</style>
 </head>
 
 <body class="dark-mode">
@@ -892,6 +893,64 @@ def generate_batch_dashboard(parent_outdir, batch_results):
     return html_out
 
 
+_REPORT_STYLE = r"""
+/* BGA Pages palette. Embedded so exported reports stay self-contained. */
+:root,body {
+  --bg:#233036; --panel:#333f45; --panel-2:#2a373d; --border:#52646a;
+  --text:#f6faf8; --text-dim:#c3d1ce; --accent:#b2df38; --accent-2:#d5ef85;
+}
+body.light-theme,body.light-mode,body:has(> .summary) {
+  --bg:#f0f5ef; --panel:white; --panel-2:#e7eee8; --border:#ccd9d4;
+  --text:#213239; --text-dim:#516169; --accent:#496818; --accent-2:#40620b;
+}
+body,body.light-theme,body.light-mode {
+  --bg-color:var(--bg); --sidebar-bg:#333f45; --text-color:var(--text);
+  --accent-color:var(--accent); --table-bg:var(--panel); --border-color:var(--border);
+  background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif;
+}
+.sidebar {
+  --accent:#b2df38; --accent-color:#b2df38; --text:#fff; --text-color:#fff;
+  --text-dim:#d5e0df; --border:#58696e; --border-color:#58696e;
+  background:#333f45; color:white; overflow-y:auto; overflow-wrap:anywhere; flex-shrink:0;
+}
+.sidebar h2,.brand .name,.topbar h1,.content h2,.panel h3,h1,h3 {
+  font-family:"Segoe UI",system-ui,sans-serif; letter-spacing:-.025em;
+}
+.sidebar h2,.info-block strong {color:#b2df38}
+.brand .mark,.tab.active,.navtab.active,input:checked + .slider {
+  background:#b2df38; color:#213239; box-shadow:none;
+}
+.navtab.active .dot {background:#213239}
+.tab:not(.active):hover,.navtab:not(.active):hover {background:#435259;color:white}
+.main,.content,.panel {min-width:0}
+.content,.section,.panel {overflow-x:auto}
+.topbar,.summary {flex-wrap:wrap;gap:12px}
+.card,.panel,.kpi {background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:none}
+.card {border-top:4px solid #b2df38}
+body > h1,.content h2,.content h3,.topbar h1 {color:var(--text)}
+body > h1,.content h2 {border-left:5px solid #b2df38;padding-left:14px}
+body > .meta {color:var(--text-dim)}
+a,a:hover {color:var(--accent)}
+table {background:var(--panel);color:var(--text);box-shadow:none}
+table th,table.dataTable thead th {background-color:#333f45;color:white;border-color:#53666b}
+table td {border-color:var(--border)}
+tbody tr:nth-child(even) {background-color:var(--panel-2)}
+tbody tr:hover {background-color:rgba(154,189,70,.15)}
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+  background:#b2df38!important;color:#213239!important;
+}
+:focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:800px) {
+  body {display:block;height:auto;overflow:auto;margin:0}
+  body:has(> .summary) {padding:16px}
+  .sidebar {position:static;width:100%;height:auto;max-height:45vh;box-sizing:border-box;padding:16px}
+  .main,.content {width:100%;box-sizing:border-box;padding:16px;max-height:none;height:auto}
+  .grid-2,.grid-3,.kpi-grid {grid-template-columns:minmax(0,1fr)}
+  .topbar h1,body > h1 {font-size:24px;overflow-wrap:anywhere}
+}
+"""
+
+
 _BATCH_DASHBOARD_TEMPLATE = r"""
 <!DOCTYPE html>
 <html lang="es">
@@ -1066,7 +1125,7 @@ _BATCH_DASHBOARD_TEMPLATE = r"""
   .quick-filters button{ background:var(--accent); color:#04211f; border:0; border-radius:7px; padding:8px 12px; font:600 13px 'Inter'; cursor:pointer; }
   .quick-filters button:disabled{ background:var(--border); color:var(--text-dim); cursor:not-allowed; }
   .empty-chart{ color:var(--text-dim); font-size:13px; }
-</style>
+""" + _REPORT_STYLE + r"""</style>
 </head>
 <body>
 
