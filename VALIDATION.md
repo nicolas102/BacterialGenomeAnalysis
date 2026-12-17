@@ -56,6 +56,35 @@ Both summary files have local modification dates of 30 July 2026. The accompanyi
 
 A zero exit status describes the recorded process. It cannot establish whether every module completed, whether results agree with a reference, or whether the current revision reproduces those results. The exact source revision for these tables remains unconfirmed. The manuscript, figures and source records are outside this repository.
 
+### Public benchmark records
+
+On 17 December 2026, we checked the 20 unique IDs in column A of the study workbook's Metadata sheet against the European Nucleotide Archive (ENA). The four technical IDs match Table 1 and the sixteen biological IDs match Table 2 in the same order. Nineteen IDs matched the primary accession directly. ENA lists the remaining ID, `NK_H1_002`, as the alias of BioSample `SAMEA113604970`, consistent with the publication cited above.
+
+The row numbers below refer to the Metadata sheet, including its header. A run identifies a sequencing record. A BioSample identifies a sample and may correspond to multiple records. These matches establish the public references. They do not establish the identity of local files or the exact assembly version.
+
+| Row | Benchmark | Workbook ID | ENA record | Record type |
+| ---: | --- | --- | --- | --- |
+| 2 | Technical | `SRR4046827` | [SRR4046827](https://www.ebi.ac.uk/ena/browser/view/SRR4046827) | Run |
+| 3 | Technical | `NK_H1_002` | [SAMEA113604970](https://www.ebi.ac.uk/ena/browser/view/SAMEA113604970) | BioSample |
+| 4 | Technical | `ERR13600344` | [ERR13600344](https://www.ebi.ac.uk/ena/browser/view/ERR13600344) | Run |
+| 5 | Technical | `SRR7004934` | [SRR7004934](https://www.ebi.ac.uk/ena/browser/view/SRR7004934) | Run |
+| 6 | Biological | `SAMEA121851467` | [SAMEA121851467](https://www.ebi.ac.uk/ena/browser/view/SAMEA121851467) | BioSample |
+| 7 | Biological | `SAMEA122509945` | [SAMEA122509945](https://www.ebi.ac.uk/ena/browser/view/SAMEA122509945) | BioSample |
+| 8 | Biological | `SAMEA122512583` | [SAMEA122512583](https://www.ebi.ac.uk/ena/browser/view/SAMEA122512583) | BioSample |
+| 9 | Biological | `SAMEA122512588` | [SAMEA122512588](https://www.ebi.ac.uk/ena/browser/view/SAMEA122512588) | BioSample |
+| 10 | Biological | `SAMEA122512590` | [SAMEA122512590](https://www.ebi.ac.uk/ena/browser/view/SAMEA122512590) | BioSample |
+| 11 | Biological | `SAMEA122785886` | [SAMEA122785886](https://www.ebi.ac.uk/ena/browser/view/SAMEA122785886) | BioSample |
+| 12 | Biological | `SAMEA122785888` | [SAMEA122785888](https://www.ebi.ac.uk/ena/browser/view/SAMEA122785888) | BioSample |
+| 13 | Biological | `SAMN55360155` | [SAMN55360155](https://www.ebi.ac.uk/ena/browser/view/SAMN55360155) | BioSample |
+| 14 | Biological | `SAMN56446606` | [SAMN56446606](https://www.ebi.ac.uk/ena/browser/view/SAMN56446606) | BioSample |
+| 15 | Biological | `SAMN56446622` | [SAMN56446622](https://www.ebi.ac.uk/ena/browser/view/SAMN56446622) | BioSample |
+| 16 | Biological | `SAMN56457827` | [SAMN56457827](https://www.ebi.ac.uk/ena/browser/view/SAMN56457827) | BioSample |
+| 17 | Biological | `SAMN57150091` | [SAMN57150091](https://www.ebi.ac.uk/ena/browser/view/SAMN57150091) | BioSample |
+| 18 | Biological | `SAMN57332324` | [SAMN57332324](https://www.ebi.ac.uk/ena/browser/view/SAMN57332324) | BioSample |
+| 19 | Biological | `SAMN60140114` | [SAMN60140114](https://www.ebi.ac.uk/ena/browser/view/SAMN60140114) | BioSample |
+| 20 | Biological | `SAMN60158266` | [SAMN60158266](https://www.ebi.ac.uk/ena/browser/view/SAMN60158266) | BioSample |
+| 21 | Biological | `SAMN60643761` | [SAMN60643761](https://www.ebi.ac.uk/ena/browser/view/SAMN60643761) | BioSample |
+
 ### Phase 2 review checklist
 
 - [x] Record author-confirmed equivalence and distinguish it from exact commit identification.
@@ -63,6 +92,7 @@ A zero exit status describes the recorded process. It cannot establish whether e
 - [x] Account for the three additional report pairs and document the local hybrid identifier.
 - [x] Reconcile the 20 memory records with the plotting convention and identify the interface in Figure 4.
 - [x] Cite the published isolate label and its BioSample accession in the manuscript and validation record.
+- [x] Reconcile all 20 workbook IDs with public ENA metadata.
 - [ ] Confirm the provenance of the local hybrid files from the original study records or retain the explicit limitation in the supplement.
 - [x] Correct the memory labels in panels 2B and 3B and verify the corrected figures in the manuscript copy.
 - [ ] Record the historical commit if recoverable. Otherwise retain the explicit limitation in both records.

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-**Target version 0.1.0** · Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date has been set.
+**Target version 0.1.0** · [Draft release notes](RELEASE_NOTES.md) · Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date has been set.
 
 ### Added
 
@@ -14,6 +14,7 @@
 - [Validation record](VALIDATION.md) documenting checks and remaining limitations.
 - Contribution, conduct and security policies, issue forms and a pull request checklist.
 - Automated checks for citation metadata, documentation links and presentation assets.
+- [Public benchmark records](VALIDATION.md#public-benchmark-records) covering 4 technical and 16 biological observations, with the scope and limits of the provenance review.
 
 ### Changed
 
@@ -28,4 +29,4 @@
 
 ## Release history
 
-There are no tagged releases in the reviewed repository snapshot. Move the applicable changes to a dated entry when a release is published.
+No release has been published for this version.

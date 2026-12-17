@@ -16,7 +16,9 @@
 
 [bga-site]: https://nicolas102.github.io/BacterialGenomeAnalysis/
 
-**0.1.0 in development** · [Changelog](CHANGELOG.md) · [Validation and limitations](VALIDATION.md) · [Citation metadata](CITATION.cff)
+**0.1.0 in development** · [Draft release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Validation and limitations](VALIDATION.md) · [Citation metadata](CITATION.cff)
+
+The first release is under review. See the [benchmark sources](VALIDATION.md#public-benchmark-records) for the public records behind the historical study.
 
 BGA is a modular Python project for bacterial genome analysis. It accepts sequencing reads or assembled genomes and presents results in interactive HTML reports and structured TSV summaries.
 
