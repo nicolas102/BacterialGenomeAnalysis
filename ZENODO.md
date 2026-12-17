@@ -1,19 +1,21 @@
-# BGA software · proposed Zenodo metadata
+# BGA software · Zenodo archive
 
-**Metadata review, 17 December 2026.** Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date is assigned. This draft is separate from the existing dataset record.
+**Published 17 December 2026** · DOI [10.5281/zenodo.25308095](https://doi.org/10.5281/zenodo.25308095)
 
-The [draft release notes](RELEASE_NOTES.md) describe the proposed scope. The [benchmark records](VALIDATION.md#public-benchmark-records) identify study sources. Neither the benchmark inputs nor the external database collection are part of the software deposit.
+> Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25308095](https://doi.org/10.5281/zenodo.25308095)
+
+The [release notes](RELEASE_NOTES.md) describe the release scope. The [benchmark records](VALIDATION.md#public-benchmark-records) identify study sources. Neither the benchmark inputs nor the external database collection are part of the software deposit.
 
 ## Archival review
 
 | Item | Status |
 | --- | --- |
-| Software record | Existing Zenodo draft with a reserved DOI. Check for automatic GitHub archiving before approval to avoid duplicate records. |
-| Release identity | [Selected candidate](RELEASE_CHECKLIST.md#release-decision) based on `de8022e`. Proposed tag `v0.1.0`. Publication date pending. |
-| Archive integrity | Record the approved archive filename, SHA-256 digest and source revision together when available. |
-| Citation | Keep the reservation notice until the DOI resolves to the published software record. |
+| Software record | [BGA 0.1.0](https://doi.org/10.5281/zenodo.25308095) · [All versions](https://doi.org/10.5281/zenodo.25308094) |
+| Release identity | [v0.1.0](https://github.com/nicolas102/BacterialGenomeAnalysis/releases/tag/v0.1.0) · `6f3c3f164aa8145edc5a0b0d2203d5fe80f72f16` |
+| Archive integrity | `BGA-v0.1.0.zip` · 367,897 bytes · SHA-256 `2cb4e80c55c821b6070f3e1ec6cf5241b171c832a936124f438622a5c1430ac2` |
+| Citation | The ZIP preserves the tagged files, including their pre-publication wording. Use the registered version DOI above. |
 
-| Field | Proposed value |
+| Field | Value |
 | --- | --- |
 | Resource type | Software |
 | Title | BGA: Bacterial Genome Analysis |

@@ -1,7 +1,6 @@
 /* Bibliography widget shared by Pages and standalone reports. No network requests. */
 (() => {
   const {meta, cff} = window.bgaCitation;
-  const reserved = !meta.doi && !meta['date-released'] && meta.message.match(/Software DOI (10\.5281\/zenodo\.\d+) is reserved/)?.[1];
   const repo = meta['repository-code'];
   const data = meta.references[0];
   function download(text, name, type) {
@@ -23,7 +22,6 @@
     const details = [];
     if (version) details.push('Version ' + version + (record['date-released'] ? '' : ', in development'));
     if (revision) details.push('commit ' + revision.slice(0, 12));
-    if (version && reserved) details.push('reserved DOI ' + reserved + ' (unpublished)');
     const suffix = details.length ? ' (' + details.join('; ') + ')' : '';
     const key = 'ForeroPineda' + (year || 'ND') + (dataset ? 'Databases' : 'BGA');
     const fields = {
@@ -83,6 +81,7 @@ pre.structured{font:13px/1.65 Consolas,monospace}
 <button data-work="software">BGA software</button><button data-work="data">External databases</button>
 </div>
 <p id="description"></p>
+<a id="doi" hidden></a>
 <div class="actions" role="group" aria-label="Citation format">
 <button data-format>APA</button><button data-format>BibTeX</button><button data-format>Vancouver</button><button data-format>RIS</button>
 </div>
@@ -118,11 +117,17 @@ pre.structured{font:13px/1.65 Consolas,monospace}
         get('pre').classList.toggle('structured',format==='BibTeX'||format==='RIS');
         get('#cff').hidden=work!=='software'||Boolean(mismatch);
         get('#status').textContent='';
-        get('#description').textContent=work==='data' ? 'Zenodo · Dataset published 3 August 2026 · DOI '+data.doi :
+        const doi = work==='data' ? data.doi : software.doi;
+        const link = get('#doi');
+        link.hidden = !doi;
+        link.textContent = doi ? 'DOI ' + doi : '';
+        if (doi) link.href = 'https://doi.org/' + doi;
+        else link.removeAttribute('href');
+        get('#description').textContent=work==='data' ? 'Zenodo · Dataset published 3 August 2026' :
           historical ? 'The original report did not record a BGA version. This citation identifies the project only. Verify the revision before submitting your manuscript.' :
           mismatch ? 'Report version: '+attr.reportVersion+'. This general citation does not assign a release DOI to this report.' :
           released ? 'BGA '+meta.version+' · '+meta['date-released'] :
-          'BGA '+meta.version+' · In development. '+(revision?'The citation identifies the displayed source revision. ':'')+(reserved ? 'Zenodo DOI ' + reserved + ' is reserved and will become active on publication. ' : '') + 'Cite the revision you used.';
+          'BGA '+meta.version+' · In development. Cite the revision you used.';
       }
       root.querySelectorAll('[data-work]').forEach(b=>b.onclick=()=>{work=b.dataset.work;refresh()});
       root.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>{format=b.textContent;refresh()});

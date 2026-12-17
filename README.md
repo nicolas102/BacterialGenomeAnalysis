@@ -6,8 +6,8 @@
 [![Pages](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/pages.yml/badge.svg)](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
-[![Development version 0.1.0](https://img.shields.io/badge/development-0.1.0-37596c)](CHANGELOG.md)
-[![Software DOI reserved](https://img.shields.io/badge/Zenodo-DOI%20reserved-53687a)](#how-to-cite-bga)
+[![Release 0.1.0](https://img.shields.io/badge/release-v0.1.0-37596c)](https://github.com/nicolas102/BacterialGenomeAnalysis/releases/tag/v0.1.0)
+[![Software DOI 10.5281/zenodo.25308095](https://zenodo.org/badge/DOI/10.5281/zenodo.25308095.svg)](https://doi.org/10.5281/zenodo.25308095)
 [![Documentation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/documentation.yml/badge.svg)](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/documentation.yml)
 
 [Project website][bga-site] · [Individual report](#individual-html-report) · [Dashboard](#multi-sample-dashboard) · [How to cite BGA](#how-to-cite-bga) · [References](#references)
@@ -16,9 +16,9 @@
 
 [bga-site]: https://nicolas102.github.io/BacterialGenomeAnalysis/
 
-**0.1.0 in development** · [Draft release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Validation and limitations](VALIDATION.md) · [Citation metadata](CITATION.cff)
+**0.1.0 · 17 December 2026** · [Release notes](RELEASE_NOTES.md) · [Changelog](CHANGELOG.md) · [Validation and limitations](VALIDATION.md) · [Citation metadata](CITATION.cff)
 
-The first release is under review. See the [benchmark sources](VALIDATION.md#public-benchmark-records) for the public records behind the historical study.
+The first public research release is archived on Zenodo. Independent functional review remains pending. See the [benchmark sources](VALIDATION.md#public-benchmark-records).
 
 BGA is a modular Python project for bacterial genome analysis. It accepts sequencing reads or assembled genomes and presents results in interactive HTML reports and structured TSV summaries.
 
@@ -357,11 +357,11 @@ The single-sample report and multi-sample dashboard reflect execution status. A 
 
 **Nicolás Forero Pineda** · Universidad El Bosque, Grupo de investigación RAEH · [ORCID 0000-0003-2421-5674](https://orcid.org/0000-0003-2421-5674)
 
-Use the revision you actually evaluated. This example cites the public code baseline for **0.1.0**. The [release decision](RELEASE_CHECKLIST.md#release-decision) records its scope and limitations.
+Cite the version you used. For BGA 0.1.0, use the following Zenodo citation.
 
-**Software DOI (reserved on Zenodo)** `10.5281/zenodo.25308095`. The record is unpublished. Cite the source revision until the DOI is active.
+> Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25308095](https://doi.org/10.5281/zenodo.25308095)
 
-> Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0, in development, commit de8022e0042e) [Computer software]. GitHub. [Source snapshot](https://github.com/nicolas102/BacterialGenomeAnalysis/tree/de8022e0042e8a8413cc325cf2fa06fd628ccf5d)
+[GitHub release](https://github.com/nicolas102/BacterialGenomeAnalysis/releases/tag/v0.1.0) · [Archived source on Zenodo](https://doi.org/10.5281/zenodo.25308095)
 
 [Copy APA, BibTeX, Vancouver or RIS](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#citation) or open [CITATION.cff](CITATION.cff). The same citation panel is available offline under **Cite & references** in both HTML reports.
 

@@ -1,8 +1,7 @@
 cff-version: "1.2.0"
 message: >-
-  Cite BGA as software. Version 0.1.0 is in development. Identify the exact
-  revision used in your study. Cite external datasets and tools separately
-  when applicable. Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished).
+  Cite the archived BGA version used in your study. Cite external datasets
+  and third-party tools separately when applicable.
 type: software
 title: "BGA: Bacterial Genome Analysis"
 authors:
@@ -11,6 +10,9 @@ authors:
     affiliation: "Universidad El Bosque, Grupo de investigación RAEH"
     orcid: "https://orcid.org/0000-0003-2421-5674"
 version: "0.1.0"
+date-released: "2026-12-17"
+doi: "10.5281/zenodo.25308095"
+commit: "6f3c3f164aa8145edc5a0b0d2203d5fe80f72f16"
 repository-code: "https://github.com/nicolas102/BacterialGenomeAnalysis"
 url: "https://nicolas102.github.io/BacterialGenomeAnalysis/"
 license: MIT

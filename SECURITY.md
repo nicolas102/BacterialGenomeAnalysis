@@ -1,6 +1,6 @@
 # Reporting security concerns
 
-BGA 0.1.0 is in development. No stable release has a maintenance commitment yet.
+BGA 0.1.0 is a development release. No stable release has a maintenance commitment yet.
 
 ## Private disclosure
 

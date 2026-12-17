@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased · 0.1.0
+## Unreleased
 
-[Release notes for review](RELEASE_NOTES.md) · [Selected revision and decision](RELEASE_CHECKLIST.md#release-decision) · Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date has been set.
+## 0.1.0 · 2026-12-17
+
+[GitHub release](https://github.com/nicolas102/BacterialGenomeAnalysis/releases/tag/v0.1.0) · [Release notes](RELEASE_NOTES.md) · Zenodo DOI [10.5281/zenodo.25308095](https://doi.org/10.5281/zenodo.25308095)
 
 ### Added
 
@@ -18,12 +20,12 @@
 
 ### Changed
 
-- Marked the software DOI as reserved in citation exports and retained the separate dataset attribution.
+- Recorded separate citations for software and external databases.
 - Distinguished historical benchmark records from checks on the current documentation.
 
 ### Known limitations
 
-- [Independent functional review](INDEPENDENT_REVIEW.md) is pending. The [maintainer accepted the documented limitations](RELEASE_CHECKLIST.md#release-decision) and deferred publication.
+- [Independent functional review](INDEPENDENT_REVIEW.md) is pending. The [maintainer accepted the documented limitations](RELEASE_CHECKLIST.md#release-decision) for research use.
 
 - Linux is the documented platform. No native macOS or Windows support is claimed.
 - A historical report may lack a software version or original revision.
@@ -31,4 +33,4 @@
 
 ## Release history
 
-No release has been published for this version.
+[v0.1.0](https://github.com/nicolas102/BacterialGenomeAnalysis/releases/tag/v0.1.0) · First public development release for research.

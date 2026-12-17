@@ -2,7 +2,7 @@
 window.bgaCitation = {
   "meta": {
     "cff-version": "1.2.0",
-    "message": "Cite BGA as software. Version 0.1.0 is in development. Identify the exact revision used in your study. Cite external datasets and tools separately when applicable. Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished).",
+    "message": "Cite the archived BGA version used in your study. Cite external datasets and third-party tools separately when applicable.",
     "type": "software",
     "title": "BGA: Bacterial Genome Analysis",
     "authors": [
@@ -14,6 +14,9 @@ window.bgaCitation = {
       }
     ],
     "version": "0.1.0",
+    "date-released": "2026-12-17",
+    "doi": "10.5281/zenodo.25308095",
+    "commit": "6f3c3f164aa8145edc5a0b0d2203d5fe80f72f16",
     "repository-code": "https://github.com/nicolas102/BacterialGenomeAnalysis",
     "url": "https://nicolas102.github.io/BacterialGenomeAnalysis/",
     "license": "MIT",
@@ -44,5 +47,5 @@ window.bgaCitation = {
       }
     ]
   },
-  "cff": "cff-version: \"1.2.0\"\nmessage: >-\n  Cite BGA as software. Version 0.1.0 is in development. Identify the exact\n  revision used in your study. Cite external datasets and tools separately\n  when applicable. Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished).\ntype: software\ntitle: \"BGA: Bacterial Genome Analysis\"\nauthors:\n  - family-names: \"Forero Pineda\"\n    given-names: \"Nicolás\"\n    affiliation: \"Universidad El Bosque, Grupo de investigación RAEH\"\n    orcid: \"https://orcid.org/0000-0003-2421-5674\"\nversion: \"0.1.0\"\nrepository-code: \"https://github.com/nicolas102/BacterialGenomeAnalysis\"\nurl: \"https://nicolas102.github.io/BacterialGenomeAnalysis/\"\nlicense: MIT\nabstract: >-\n  BGA is an open-source Python project for bacterial genome analysis.\n  It presents results in structured summaries, interactive individual\n  reports and multi-sample dashboards.\nkeywords:\n  - bioinformatics\n  - bacterial genomics\n  - scientific software\n  - data visualization\nreferences:\n  - type: data\n    title: \"Bacterial Genome Analyzer (BGA - Pipeline) - External Databases\"\n    authors:\n      - family-names: \"Forero Pineda\"\n        given-names: \"Nicolas\"\n        orcid: \"https://orcid.org/0000-0003-2421-5674\"\n    publisher:\n      name: Zenodo\n    year: 2026\n    doi: \"10.5281/zenodo.21781105\"\n    url: \"https://zenodo.org/records/21781105\"\n"
+  "cff": "cff-version: \"1.2.0\"\nmessage: >-\n  Cite the archived BGA version used in your study. Cite external datasets\n  and third-party tools separately when applicable.\ntype: software\ntitle: \"BGA: Bacterial Genome Analysis\"\nauthors:\n  - family-names: \"Forero Pineda\"\n    given-names: \"Nicolás\"\n    affiliation: \"Universidad El Bosque, Grupo de investigación RAEH\"\n    orcid: \"https://orcid.org/0000-0003-2421-5674\"\nversion: \"0.1.0\"\ndate-released: \"2026-12-17\"\ndoi: \"10.5281/zenodo.25308095\"\ncommit: \"6f3c3f164aa8145edc5a0b0d2203d5fe80f72f16\"\nrepository-code: \"https://github.com/nicolas102/BacterialGenomeAnalysis\"\nurl: \"https://nicolas102.github.io/BacterialGenomeAnalysis/\"\nlicense: MIT\nabstract: >-\n  BGA is an open-source Python project for bacterial genome analysis.\n  It presents results in structured summaries, interactive individual\n  reports and multi-sample dashboards.\nkeywords:\n  - bioinformatics\n  - bacterial genomics\n  - scientific software\n  - data visualization\nreferences:\n  - type: data\n    title: \"Bacterial Genome Analyzer (BGA - Pipeline) - External Databases\"\n    authors:\n      - family-names: \"Forero Pineda\"\n        given-names: \"Nicolas\"\n        orcid: \"https://orcid.org/0000-0003-2421-5674\"\n    publisher:\n      name: Zenodo\n    year: 2026\n    doi: \"10.5281/zenodo.21781105\"\n    url: \"https://zenodo.org/records/21781105\"\n"
 };

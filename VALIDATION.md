@@ -1,6 +1,6 @@
 # Validation and limitations
 
-**BGA 0.1.0 in development** · Documentation review, 17 December 2026
+**BGA 0.1.0** · Documentation review, 17 December 2026
 
 The review started from [c35692e](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/c35692e). Its [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/49920246430) succeeded. The new documentation workflow checks the revision shown in each workflow run. Its scope excludes scientific accuracy and end-to-end execution.
 
@@ -91,7 +91,7 @@ On 17 December 2026, Nicolás Forero Pineda (Universidad El Bosque, Grupo de inv
 
 This record attributes the confirmation to the author who communicated it. It does not document separate sign-offs by individual coauthors, independent reproduction of the results or a decision to release the software. The historical commit and the provenance of the local hybrid files remain subject to the limitations above.
 
-The [independent functional review](INDEPENDENT_REVIEW.md) remains pending. The [limitations submitted for acceptance](RELEASE_CHECKLIST.md#limitations-submitted-for-acceptance) describe how these evidence gaps affect public claims. The maintainer has yet to record a [release decision](RELEASE_CHECKLIST.md#release-decision) for a specific revision.
+The [independent functional review](INDEPENDENT_REVIEW.md) remains pending. The [limitations submitted for acceptance](RELEASE_CHECKLIST.md#limitations-submitted-for-acceptance) describe how these evidence gaps affect public claims. The [release decision](RELEASE_CHECKLIST.md#release-decision) records the published revision and accepted limitations.
 
 ### Phase 2 review checklist
 
@@ -124,7 +124,7 @@ The following observations refer to [b486c212babf](https://github.com/nicolas102
 
 ## Citation review
 
-- The software DOI `10.5281/zenodo.25308095` is reserved and unpublished. It appears in the citation message. The published dataset DOI `10.5281/zenodo.21781105` belongs to the data reference alone.
+- The software DOI [10.5281/zenodo.25308095](https://doi.org/10.5281/zenodo.25308095) identifies version 0.1.0. The dataset DOI `10.5281/zenodo.21781105` applies only to the external databases.
 - The ORCID matches the creator identifier on the [Zenodo dataset record](https://zenodo.org/records/21781105). The author supplied the current affiliation.
 - The citation file passed the [official CFF 1.2.0 schema](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json) check. The local consistency check confirmed version 0.1.0 across the package, report metadata, citation file, site and documentation.
 - Edge displayed the four citation formats for both works at 320, 390 and 1440 pixels in the homepage, guide, staged guide and two fictional offline reports. Checks covered clipboard text with a simulated clipboard, blocked clipboard access, the BibTeX and RIS downloads and the software CFF download. Downloaded CFF content matched the source.
