@@ -4,13 +4,13 @@
 
 The proposed scope is a first public development release for research. Approval would cover publication under the limitations below. It would not certify scientific accuracy, independent reproducibility or clinical suitability.
 
-Checked items identify evidence on file. The documentation snapshot reviewed here is [807797a](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/807797aa794b1ddb883637892b295236598ad860). The final release revision has not been selected.
+The selected code baseline is [de8022e](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/de8022e0042e8a8413cc325cf2fa06fd628ccf5d). The candidate adds release documentation only. The checks below apply to the public baseline.
 
 ## Evidence on file
 
 - [x] [MIT license](LICENSE), [citation metadata](CITATION.cff) and [contribution guidelines](CONTRIBUTING.md) are present.
 - [x] [Release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md) identify the proposed version as unreleased.
-- [x] [Documentation and citation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50124879960) and [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50124880013) passed for the documentation snapshot above.
+- [x] [Documentation and citation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50126083321) and [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50126083475) passed for the documentation snapshot above.
 - [x] [Historical evidence and source identifiers](VALIDATION.md#public-benchmark-records) are documented with their limitations.
 - [x] [Internal agreement on the manuscript revisions](VALIDATION.md#internal-manuscript-review) is recorded.
 - [x] The [Zenodo metadata draft](ZENODO.md) distinguishes the reserved software DOI from the published dataset DOI.
@@ -27,7 +27,8 @@ Checked items identify evidence on file. The documentation snapshot reviewed her
 
 ## Review status
 
-- [ ] Identify the candidate commit and record the available functional test results, including the status of the three execution-status tests.
+- [x] Select the code baseline and identify the documentation-only revision proposed for publication.
+- [ ] Record the available functional test results, including the status of the three execution-status tests.
 - [ ] Document the disposition of the historical commit and local file provenance questions in [VALIDATION.md](VALIDATION.md) and the study supplement. Retain explicit limitations where evidence is unavailable.
 - [ ] Record any separate author assessment of the historical comparisons and its scope.
 - [x] Disclose the pending independent review and its implications in the [draft release notes](RELEASE_NOTES.md#evidence-and-limitations).
@@ -39,17 +40,19 @@ Checked items identify evidence on file. The documentation snapshot reviewed her
 
 > I approve publication of BGA 0.1.0 as a development release for research at the revision identified below. I accept the documented limitations for this scope and acknowledge that independent functional review is pending. The historical benchmarks describe the authors' study. This decision makes no claim of clinical suitability or independent validation.
 
-Nicolás Forero Pineda agreed to this wording and the documented limitations on 17 December 2026. The agreement covers the scope of a future development release. Selection of a specific revision and authorization to publish it remain pending.
+Nicolás Forero Pineda agreed to this wording and the documented limitations on 17 December 2026. The selected revision awaits final review and authorization to publish.
 
 | Field | Current record |
 | --- | --- |
 | Proposed tag | `v0.1.0` |
-| Candidate commit (full SHA) | Pending selection |
+| Code baseline (full SHA) | `de8022e0042e8a8413cc325cf2fa06fd628ccf5d` |
+| Selected candidate | Documentation-only child of the baseline titled `Finalize BGA 0.1.0 metadata for review`. Record its full SHA in the external approval record. |
+| Package tree (Git tree ID of bga_pipeline) | `c1c87a49e46cdd0b316ee0a4f51bac7964f3b898` |
 | Evidence submitted | [Validation record](VALIDATION.md), documentation checks above and [draft release notes](RELEASE_NOTES.md) |
 | Functional readiness and supporting evidence | Pending assessment |
 | Limitations | All five limitations above accepted for the stated research scope |
 | Publication decision | Deferred for both GitHub and Zenodo |
-| Rationale and any conditions | No final revision selected. Independent functional review remains pending. |
+| Rationale and any conditions | The selected revision awaits authorization. Independent functional review remains pending. |
 | Maintainer and review date | Nicolás Forero Pineda · 17 December 2026 |
 
 ## Publication record

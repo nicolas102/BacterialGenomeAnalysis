@@ -1,8 +1,18 @@
 # BGA v0.1.0 — First public release
 
-**Draft for review · 17 December 2026**
+**Final metadata review · 17 December 2026**
 
-The proposed version is under review. No release date has been assigned. The software DOI is reserved and unpublished.
+Publication is deferred. The review date is not a release date. The software DOI is reserved and unpublished.
+
+| Field | Value |
+| --- | --- |
+| Software | BGA: Bacterial Genome Analysis |
+| Version | 0.1.0 |
+| Proposed GitHub tag | `v0.1.0` |
+| Scope | First public development release for research |
+| Author | [Nicolás Forero Pineda](https://orcid.org/0000-0003-2421-5674), Universidad El Bosque, Grupo de investigación RAEH |
+| License | MIT |
+| Code baseline | [de8022e](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/de8022e0042e8a8413cc325cf2fa06fd628ccf5d) |
 
 ## What readers can expect
 

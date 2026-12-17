@@ -9,7 +9,7 @@ The [draft release notes](RELEASE_NOTES.md) describe the proposed scope. The [be
 | Item | Status |
 | --- | --- |
 | Software record | Existing Zenodo draft with a reserved DOI. Check for automatic GitHub archiving before approval to avoid duplicate records. |
-| Release identity | Tag, commit and publication date pending. The review date above is not a release date. |
+| Release identity | [Selected candidate](RELEASE_CHECKLIST.md#release-decision) based on `de8022e`. Proposed tag `v0.1.0`. Publication date pending. |
 | Archive integrity | Record the approved archive filename, SHA-256 digest and source revision together when available. |
 | Citation | Keep the reservation notice until the DOI resolves to the published software record. |
 
@@ -21,7 +21,7 @@ The [draft release notes](RELEASE_NOTES.md) describe the proposed scope. The [be
 | ORCID | [0000-0003-2421-5674](https://orcid.org/0000-0003-2421-5674) |
 | Affiliation | Universidad El Bosque, Grupo de investigación RAEH |
 | License | MIT, for the BGA source code |
-| Version | 0.1.0 (proposed, pending release approval) |
+| Version | 0.1.0 |
 | Repository | [BGA on GitHub](https://github.com/nicolas102/BacterialGenomeAnalysis) |
 | Documentation | [BGA project site](https://nicolas102.github.io/BacterialGenomeAnalysis/) |
 | Related dataset | [Bacterial Genome Analyzer (BGA - Pipeline) - External Databases](https://doi.org/10.5281/zenodo.21781105) |

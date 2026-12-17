@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## Unreleased · 0.1.0
 
-**Target version 0.1.0** · [Draft release notes](RELEASE_NOTES.md) · Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date has been set.
+[Release notes for review](RELEASE_NOTES.md) · [Selected revision and decision](RELEASE_CHECKLIST.md#release-decision) · Software DOI 10.5281/zenodo.25308095 is reserved on Zenodo (unpublished). No release date has been set.
 
 ### Added
 

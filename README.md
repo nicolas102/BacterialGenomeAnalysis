@@ -357,11 +357,11 @@ The single-sample report and multi-sample dashboard reflect execution status. A 
 
 **Nicolás Forero Pineda** · Universidad El Bosque, Grupo de investigación RAEH · [ORCID 0000-0003-2421-5674](https://orcid.org/0000-0003-2421-5674)
 
-Use the revision you actually evaluated. The example below identifies the public snapshot reviewed before the first release. The development version is **0.1.0**.
+Use the revision you actually evaluated. This example cites the public code baseline for **0.1.0**. The [release decision](RELEASE_CHECKLIST.md#release-decision) records its scope and limitations.
 
 **Software DOI (reserved on Zenodo)** `10.5281/zenodo.25308095`. The record is unpublished. Cite the source revision until the DOI is active.
 
-> Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0, in development; commit b486c212babf) [Computer software]. GitHub. [Source snapshot](https://github.com/nicolas102/BacterialGenomeAnalysis/tree/b486c212babfe543b76fec54da17e4490920607e)
+> Forero Pineda, N. (2026). *BGA: Bacterial Genome Analysis* (Version 0.1.0, in development, commit de8022e0042e) [Computer software]. GitHub. [Source snapshot](https://github.com/nicolas102/BacterialGenomeAnalysis/tree/de8022e0042e8a8413cc325cf2fa06fd628ccf5d)
 
 [Copy APA, BibTeX, Vancouver or RIS](https://nicolas102.github.io/BacterialGenomeAnalysis/guide.html#citation) or open [CITATION.cff](CITATION.cff). The same citation panel is available offline under **Cite & references** in both HTML reports.
 
