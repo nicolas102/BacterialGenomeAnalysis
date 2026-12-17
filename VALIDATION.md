@@ -4,6 +4,10 @@
 
 The review started from [c35692e](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/c35692e). Its [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/49920246430) succeeded. The new documentation workflow checks the revision shown in each workflow run. Its scope excludes scientific accuracy and end-to-end execution.
 
+## Phase 2 evidence review · 17 December 2026
+
+For [2b4fe49](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/2b4fe494ad4044bec202d9b7312439412033479c), both [documentation and citation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50102205655) and [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50102205880) passed. The public homepage referenced that revision. GitHub Actions used an Ubuntu runner for documentation checks. This does not establish platform support for the analysis software.
+
 ## Local documentation checks · 17 December 2026
 
 | Check | Result | Scope |
@@ -11,22 +15,59 @@ The review started from [c35692e](https://github.com/nicolas102/BacterialGenomeA
 | Documentation checker | Passed | 78 local references in HTML and Markdown, including HTML fragment targets. External URLs and Markdown heading anchors were not tested. |
 | Presentation assets | Passed | JavaScript syntax in the site and dashboard directories. All four templates include the citation panel. |
 | Citation metadata | Passed | CFF validation with cffconvert 2.0.0 and synchronization with the embedded copy via the citation checker. |
-| GitHub configuration | Parsed | PyYAML 6.0.2 read two issue forms and two workflows. The new workflow still needs its first GitHub Actions run. |
+| GitHub configuration | Parsed | PyYAML 6.0.2 read two issue forms and two workflows. Both workflows subsequently passed on GitHub. |
 
 These local checks used Node.js 22 and Python 3.10 on Windows. They did not execute the analysis pipeline.
 
-## Historical benchmark records
+## Historical benchmarks and version equivalence
+
+### Author confirmation · 17 December 2026
+
+Nicolás Forero Pineda confirmed that the historical benchmarks and the BGA 0.1.0 development candidate reviewed at [2b4fe49](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/2b4fe494ad4044bec202d9b7312439412033479c) used the same analysis core, program versions and reference databases. He identified the visual presentation of the HTML reports as the only difference affecting the reports. This statement documents the author's assessment of equivalence. The review did not independently compare historical installations or rerun the benchmarks.
+
+### Results recorded in the study
 
 The authors' unpublished study materials include two summary tables. The counts below describe rows, which may include overlapping samples. Both tables record elapsed time, peak memory and a process exit status.
 
-| Summary | Rows reviewed | Rows with exit status 0 |
-| --- | ---: | ---: |
-| Biological benchmark | 16 | 16 |
-| Technical benchmark | 4 | 4 |
+| Manuscript source | Rows | Exit status 0 | Elapsed time (min) | Peak memory (GiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Table 1 · Technical benchmark | 4 | 4/4 | 15.04–17.74 | 6.81–10.91 |
+| Table 2 · Biological benchmark | 16 | 16/16 | 5.52–13.30 | 6.55–6.81 |
+
+Ranges are observed minima and maxima, rounded to two decimals. All 20 peak memory values match the original “Maximum resident set size (kbytes)” records in four technical resource logs and 16 biological timing logs. The study's plotting script explicitly interprets those counts as KiB and divides by 1,048,576 to obtain GiB. The logs label the field “kbytes” without specifying a conversion base.
+
+On 17 December 2026, the memory axes in panels 2B and 3B were corrected from “Peak RAM (GB)” to “Peak RAM (GiB)” in the revised TIFFs and manuscript copy. The numerical values and scales were unchanged. Pixel comparisons found no differences outside the label areas. The embedded TIFFs matched the corrected files byte for byte.
+
+The manuscript describes a single compute node with 18 CPU cores and 84 GB of RAM under SLURM. Each technical configuration has one observation. These ranges cannot establish repeatability or predict resource use on other systems.
+
+The biological benchmark covered 16 genomes across seven genera. The manuscript reports agreement on sequence type for 8 of 8 genomes in the comparison subset and on serotype for 3 of 3 genomes in a smaller subset. These are author-reported comparisons with distinct denominators. They do not measure accuracy across all 16 genomes. The editorial review did not recompute the biological metrics.
+
+The metadata workbook linked manuscript IDs to the sample names in both summaries. Elapsed time and peak memory matched for all 20 rows. The 16 genome sizes in Table 2 also matched the biological summary. The four sizes in Table 1 were checked against the workbook only because the technical summary omitted that field.
+
+### Record coverage and provenance
+
+Each summary had unique sample names within its own table. All 16 biological rows and all 4 technical rows had corresponding HTML and final TSV files. The biological directory contained 19 HTML files and 19 final TSV files. Three additional report pairs came from a separate multi-sample dashboard directory. All three input files matched files already represented in the 16-row summary by SHA-256. The additional reports are excluded to avoid double counting. Their output files are not identical copies, and the input match alone does not establish output equivalence.
+
+Table 1 of [Hetland et al. (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12160537/) lists isolate `NK_H1_002` under BioSample accession `SAMEA113604970` in a Norwegian collection ([DOI 10.1128/mra.00931-24](https://doi.org/10.1128/mra.00931-24)). The study workbook maps this isolate label to the technical benchmark entry `Kpn_Hybrid`. The same label appears in the local filenames. The accession identifies the published sample. The workbook, summary and reviewed logs do not independently identify the exact files used in the benchmark.
+
+Figure 4 depicts the historical individual HTML report. Its displayed generation time (29 July 2026, 20:13), sample ID, input identifier and section headings match the archived HTML. The timestamp belongs to the report. It does not date the screenshot or identify a source commit.
+
+Both summary files have local modification dates of 30 July 2026. The accompanying source archive identifies [afd10dc](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/afd10dc96aa5494188163b823fab931aa1714c0f), dated 6 August 2026. File timestamps cannot prove execution dates. Neither the archive nor the author's confirmation identifies the exact Git commit used for the runs. The dataset's archive date likewise does not establish when the authors first used those data.
 
 A zero exit status describes the recorded process. It cannot establish whether every module completed, whether results agree with a reference, or whether the current revision reproduces those results. The exact source revision for these tables remains unconfirmed. The manuscript, figures and source records are outside this repository.
 
-Before attributing results to a release, record the source revision, evaluation date, environment, review criteria, evidence location and unresolved discrepancies. Keep confidential records outside public issues.
+### Phase 2 review checklist
+
+- [x] Record author-confirmed equivalence and distinguish it from exact commit identification.
+- [x] Reconcile manuscript timing and memory values with both summaries.
+- [x] Account for the three additional report pairs and document the local hybrid identifier.
+- [x] Reconcile the 20 memory records with the plotting convention and identify the interface in Figure 4.
+- [x] Cite the published isolate label and its BioSample accession in the manuscript and validation record.
+- [ ] Confirm the provenance of the local hybrid files from the original study records or retain the explicit limitation in the supplement.
+- [x] Correct the memory labels in panels 2B and 3B and verify the corrected figures in the manuscript copy.
+- [ ] Record the historical commit if recoverable. Otherwise retain the explicit limitation in both records.
+- [ ] Obtain author review of the comparison subsets, reference sources and reported metrics. Record reviewer, date and any unresolved limitations.
+- [ ] Record the decision on candidate readiness separately from approval of the historical evidence.
 
 ## Evidence from the baseline review
 
@@ -52,7 +93,7 @@ The following observations refer to [b486c212babf](https://github.com/nicolas102
 ## What remains unverified
 
 - The three existing execution-status tests were identified, but no passing result for this candidate was established in this review.
-- No end-to-end platform certification, performance benchmark, external reproducibility assessment or biological accuracy study was performed.
+- This review did not run a new performance benchmark, certify end-to-end platform support or independently assess reproducibility or biological accuracy.
 - Rendering in other browsers, screen-reader behavior, and import into specific reference managers have not been independently certified.
 - Data availability, tool versions and run duration depend on the original records. Missing information must not be interpreted as a negative biological result.
 
