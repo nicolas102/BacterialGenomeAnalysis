@@ -85,6 +85,14 @@ The row numbers below refer to the Metadata sheet, including its header. A run i
 | 20 | Biological | `SAMN60158266` | [SAMN60158266](https://www.ebi.ac.uk/ena/browser/view/SAMN60158266) | BioSample |
 | 21 | Biological | `SAMN60643761` | [SAMN60643761](https://www.ebi.ac.uk/ena/browser/view/SAMN60643761) | BioSample |
 
+## Internal manuscript review
+
+On 17 December 2026, Nicolás Forero Pineda (Universidad El Bosque, Grupo de investigación RAEH) reported the team's agreement with the scientific and functional revisions to the BGA manuscript. The manuscript had not been submitted to a journal at the time of that confirmation.
+
+This record attributes the confirmation to the author who communicated it. It does not document separate sign-offs by individual coauthors, independent reproduction of the results or a decision to release the software. The historical commit and the provenance of the local hybrid files remain subject to the limitations above.
+
+The [independent review](INDEPENDENT_REVIEW.md) and [release decision](RELEASE_CHECKLIST.md#release-decision) remain pending.
+
 ### Phase 2 review checklist
 
 - [x] Record author-confirmed equivalence and distinguish it from exact commit identification.
@@ -96,7 +104,8 @@ The row numbers below refer to the Metadata sheet, including its header. A run i
 - [ ] Confirm the provenance of the local hybrid files from the original study records or retain the explicit limitation in the supplement.
 - [x] Correct the memory labels in panels 2B and 3B and verify the corrected figures in the manuscript copy.
 - [ ] Record the historical commit if recoverable. Otherwise retain the explicit limitation in both records.
-- [ ] Obtain author review of the comparison subsets, reference sources and reported metrics. Record reviewer, date and any unresolved limitations.
+- [x] Record the team's internal agreement with the manuscript revisions, including the reporting author, date and scope.
+- [ ] Document any detailed review of the comparison subsets, reference sources and reported metrics, including reviewer, date and unresolved limitations.
 - [ ] Record the decision on candidate readiness separately from approval of the historical evidence.
 
 ## Evidence from the baseline review
