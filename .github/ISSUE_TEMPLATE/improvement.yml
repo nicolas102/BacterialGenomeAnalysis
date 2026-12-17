@@ -1,0 +1,17 @@
+name: Suggest an improvement
+description: Propose a change to the project or its documentation.
+title: "[Suggestion] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What is difficult today?
+      description: Describe the affected audience without sharing unpublished or private data.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a successful change look like?
+    validations:
+      required: true

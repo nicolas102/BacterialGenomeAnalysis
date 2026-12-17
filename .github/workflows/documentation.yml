@@ -1,0 +1,31 @@
+name: Documentation and citation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check links, assets and JavaScript
+        run: node tools/check_docs.cjs
+      - name: Validate citation format and embedded metadata
+        run: |
+          python -m pip install PyYAML==6.0.2 cffconvert==2.0.0
+          cffconvert --validate
+          python tools/sync_citation.py --check

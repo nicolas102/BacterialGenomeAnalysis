@@ -12,6 +12,13 @@
 - Software citation metadata, ORCID and affiliation, plus a separate reference to the external dataset.
 - Interactive APA, BibTeX, Vancouver and RIS citations in the website and standalone reports.
 - [Validation record](VALIDATION.md) documenting checks and remaining limitations.
+- Contribution, conduct and security policies, issue forms and a pull request checklist.
+- Automated checks for citation metadata, documentation links and presentation assets.
+
+### Changed
+
+- Marked the software DOI as reserved in citation exports and retained the separate dataset attribution.
+- Distinguished historical benchmark records from checks on the current documentation.
 
 ### Known limitations
 

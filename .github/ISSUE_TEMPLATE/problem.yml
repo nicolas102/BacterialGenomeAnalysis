@@ -1,0 +1,20 @@
+name: Report a problem
+description: Describe a public issue using a fictional example.
+title: "[Problem] "
+body:
+  - type: markdown
+    attributes:
+      value: "Keep private records and credentials out of issues. For security concerns, follow [SECURITY.md](https://github.com/nicolas102/BacterialGenomeAnalysis/blob/main/SECURITY.md)."
+  - type: input
+    id: location
+    attributes:
+      label: Affected page, file or version
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: Expected and observed behavior
+      description: Include a short fictional example and relevant browser details where applicable.
+    validations:
+      required: true

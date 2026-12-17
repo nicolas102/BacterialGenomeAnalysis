@@ -6,6 +6,9 @@
 [![Pages](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/pages.yml/badge.svg)](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-496818)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-333f45)](https://nicolas102.github.io/BacterialGenomeAnalysis/#platforms)
+[![Development version 0.1.0](https://img.shields.io/badge/development-0.1.0-37596c)](CHANGELOG.md)
+[![Software DOI reserved](https://img.shields.io/badge/Zenodo-DOI%20reserved-53687a)](#how-to-cite-bga)
+[![Documentation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/documentation.yml/badge.svg)](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/workflows/documentation.yml)
 
 [Project website][bga-site] · [Individual report](#individual-html-report) · [Dashboard](#multi-sample-dashboard) · [How to cite BGA](#how-to-cite-bga) · [References](#references)
 
@@ -402,7 +405,9 @@ Liu B, Zheng D, Zhou S, Chen L, Yang J. VFDB 2022: a general classification sche
 
 ## Contributing
 
-[Open an issue](https://github.com/nicolas102/BacterialGenomeAnalysis/issues) with the affected page or file, expected behavior and a minimal example. Omit private data, credentials and identifiable sample information.
+[Open an issue](https://github.com/nicolas102/BacterialGenomeAnalysis/issues/new/choose) for a public question or improvement. Use fictional examples. For sensitive reports, follow the [security policy](SECURITY.md).
+
+Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md) before submitting a change.
 
 ## Author and license
 
