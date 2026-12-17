@@ -1,36 +1,56 @@
 # BGA 0.1.0 release checklist
 
-**Draft · 17 December 2026** · Release decision pending. No release date assigned.
+**Maintainer review · 17 December 2026** · Statement and limitations accepted. Publication deferred.
 
-Checked items identify evidence already available. Unchecked items identify decisions or work still open. The last published documentation snapshot reviewed here is [19346b4](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/19346b4a834bc692ae03f2f514418eafbc4e8897). The final release revision has not been selected.
+The proposed scope is a first public development release for research. Approval would cover publication under the limitations below. It would not certify scientific accuracy, independent reproducibility or clinical suitability.
+
+Checked items identify evidence on file. The documentation snapshot reviewed here is [807797a](https://github.com/nicolas102/BacterialGenomeAnalysis/commit/807797aa794b1ddb883637892b295236598ad860). The final release revision has not been selected.
 
 ## Evidence on file
 
 - [x] [MIT license](LICENSE), [citation metadata](CITATION.cff) and [contribution guidelines](CONTRIBUTING.md) are present.
 - [x] [Release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md) identify the proposed version as unreleased.
-- [x] [Documentation and citation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50113567810) and [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50113567220) passed for the documentation snapshot above.
+- [x] [Documentation and citation checks](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50124879960) and [Pages deployment](https://github.com/nicolas102/BacterialGenomeAnalysis/actions/runs/50124880013) passed for the documentation snapshot above.
 - [x] [Historical evidence and source identifiers](VALIDATION.md#public-benchmark-records) are documented with their limitations.
 - [x] [Internal agreement on the manuscript revisions](VALIDATION.md#internal-manuscript-review) is recorded.
 - [x] The [Zenodo metadata draft](ZENODO.md) distinguishes the reserved software DOI from the published dataset DOI.
 
-## Evidence and decisions still open
+## Limitations submitted for acceptance
+
+| Evidence gap | Effect on the proposed release |
+| --- | --- |
+| [Independent functional review](INDEPENDENT_REVIEW.md) is pending. | Disclose that there is no independent assessment. No external endorsement or certification is claimed. |
+| Passing results for the three execution-status tests have not been documented for a final candidate. | Functional readiness remains undecided. Documentation checks alone cannot establish it. |
+| The historical commit and the exact provenance of the local hybrid files remain unresolved. | Present the benchmarks as historical observations. Preserve the author's equivalence statement and the file provenance caveat together. |
+| The team agreed with the manuscript revisions. Separate assessment of the comparisons and journal peer review remain undocumented. | Attribute study results to the authors and avoid claims of independent scientific validation. |
+| Linux is the documented platform. Older reports may omit version information. | Avoid claims of native Windows or macOS support or attribution of undated reports to this release. |
+
+## Review status
 
 - [ ] Identify the candidate commit and record the available functional test results, including the status of the three execution-status tests.
 - [ ] Document the disposition of the historical commit and local file provenance questions in [VALIDATION.md](VALIDATION.md) and the study supplement. Retain explicit limitations where evidence is unavailable.
 - [ ] Record any separate author assessment of the historical comparisons and its scope.
-- [ ] Link a completed [independent review](INDEPENDENT_REVIEW.md) or state that it remains pending and explain what that means for the public claims.
+- [x] Disclose the pending independent review and its implications in the [draft release notes](RELEASE_NOTES.md#evidence-and-limitations).
 - [ ] Record unresolved issues, their impact and the maintainer's decision below. Keep manuscript acceptance, functional readiness and journal peer review distinct.
 
 ## Release decision
 
+**Statement accepted by the maintainer**
+
+> I approve publication of BGA 0.1.0 as a development release for research at the revision identified below. I accept the documented limitations for this scope and acknowledge that independent functional review is pending. The historical benchmarks describe the authors' study. This decision makes no claim of clinical suitability or independent validation.
+
+Nicolás Forero Pineda agreed to this wording and the documented limitations on 17 December 2026. The agreement covers the scope of a future development release. Selection of a specific revision and authorization to publish it remain pending.
+
 | Field | Current record |
 | --- | --- |
 | Proposed tag | `v0.1.0` |
-| Candidate commit | Pending |
-| Evidence reviewed | Pending final review |
-| Accepted limitations and outstanding concerns | Pending |
-| Decision and rationale | Pending |
-| Decision maker and date | Pending |
+| Candidate commit (full SHA) | Pending selection |
+| Evidence submitted | [Validation record](VALIDATION.md), documentation checks above and [draft release notes](RELEASE_NOTES.md) |
+| Functional readiness and supporting evidence | Pending assessment |
+| Limitations | All five limitations above accepted for the stated research scope |
+| Publication decision | Deferred for both GitHub and Zenodo |
+| Rationale and any conditions | No final revision selected. Independent functional review remains pending. |
+| Maintainer and review date | Nicolás Forero Pineda · 17 December 2026 |
 
 ## Publication record
 

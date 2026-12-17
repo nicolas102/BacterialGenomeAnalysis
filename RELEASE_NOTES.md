@@ -21,7 +21,9 @@ Linux is the documented platform. Native Windows and macOS support have not been
 
 The [validation record](VALIDATION.md) distinguishes checks of the reporting interface from historical study results. The [benchmark inventory](VALIDATION.md#public-benchmark-records) covers four technical records and sixteen biological records. The author confirmed equivalence of the analysis core, program versions and databases. The exact historical commit remains unknown.
 
-Documentation checks do not certify end-to-end performance, scientific accuracy or clinical suitability. Review of the historical comparisons and a decision on the candidate's functional readiness remain open.
+**Independent functional review is pending.** The team reported agreement with the manuscript revisions. No independent reproduction of the study results or journal peer review is documented. Public sample identifiers alone cannot verify the exact local hybrid files used in the study.
+
+The documentation checks cover the website and citation metadata. Passing results for the three execution-status tests have yet to be documented for the final candidate. The [maintainer accepted the limitations](RELEASE_CHECKLIST.md#release-decision) for research use and deferred publication. No clinical or diagnostic suitability is claimed.
 
 ## Attribution
 

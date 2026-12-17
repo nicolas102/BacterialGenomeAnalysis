@@ -23,6 +23,8 @@
 
 ### Known limitations
 
+- [Independent functional review](INDEPENDENT_REVIEW.md) is pending. The [maintainer accepted the documented limitations](RELEASE_CHECKLIST.md#release-decision) and deferred publication.
+
 - Linux is the documented platform. No native macOS or Windows support is claimed.
 - A historical report may lack a software version or original revision.
 - No end-to-end or scientific validation is claimed by this entry.

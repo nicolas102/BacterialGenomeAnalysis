@@ -91,7 +91,7 @@ On 17 December 2026, Nicolás Forero Pineda (Universidad El Bosque, Grupo de inv
 
 This record attributes the confirmation to the author who communicated it. It does not document separate sign-offs by individual coauthors, independent reproduction of the results or a decision to release the software. The historical commit and the provenance of the local hybrid files remain subject to the limitations above.
 
-The [independent review](INDEPENDENT_REVIEW.md) and [release decision](RELEASE_CHECKLIST.md#release-decision) remain pending.
+The [independent functional review](INDEPENDENT_REVIEW.md) remains pending. The [limitations submitted for acceptance](RELEASE_CHECKLIST.md#limitations-submitted-for-acceptance) describe how these evidence gaps affect public claims. The maintainer has yet to record a [release decision](RELEASE_CHECKLIST.md#release-decision) for a specific revision.
 
 ### Phase 2 review checklist
 
@@ -105,6 +105,7 @@ The [independent review](INDEPENDENT_REVIEW.md) and [release decision](RELEASE_C
 - [x] Correct the memory labels in panels 2B and 3B and verify the corrected figures in the manuscript copy.
 - [ ] Record the historical commit if recoverable. Otherwise retain the explicit limitation in both records.
 - [x] Record the team's internal agreement with the manuscript revisions, including the reporting author, date and scope.
+- [x] Disclose the pending independent assessment and the limits of the available functional evidence in the [release notes](RELEASE_NOTES.md#evidence-and-limitations).
 - [ ] Document any detailed review of the comparison subsets, reference sources and reported metrics, including reviewer, date and unresolved limitations.
 - [ ] Record the decision on candidate readiness separately from approval of the historical evidence.
 
